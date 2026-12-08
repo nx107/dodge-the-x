@@ -42,13 +42,21 @@
 
   /* ====== HUD ====== */
   #hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;
-    display:none;justify-content:space-between;align-items:flex-start;padding:0 14px;pointer-events:none}
+    display:none;justify-content:space-between;align-items:flex-start;padding:0 12px;pointer-events:none}
   #hud.on{display:flex}
   .hudbox{background:var(--yellow);color:var(--ink);font-weight:900;border:4px solid var(--ink);
-    border-radius:14px;padding:8px 16px;transform:skewX(-8deg);
-    box-shadow:0 6px 0 rgba(0,0,0,.45);font-size:clamp(18px,5vw,30px)}
+    border-radius:14px;padding:7px 14px;transform:skewX(-8deg);
+    box-shadow:0 6px 0 rgba(0,0,0,.45);font-size:clamp(16px,4.6vw,28px)}
   .hudbox small{display:block;font-size:.45em;letter-spacing:.2em;opacity:.75}
-  #lives{background:#fff;color:var(--red);font-size:clamp(20px,5.5vw,32px);letter-spacing:2px}
+  #lives{background:#fff;color:var(--red);font-size:clamp(15px,4.2vw,26px);letter-spacing:1px}
+  /* مؤشر الطور: تحذير / خطر */
+  #phase{position:absolute;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+    font-weight:900;font-size:clamp(20px,5.6vw,34px);display:none;white-space:nowrap}
+  #phase.on{display:block}
+  #phase.warn{color:#ffe9a3;text-shadow:2px 2px 0 var(--ink),0 0 18px rgba(255,233,163,.6)}
+  #phase.danger{color:#ff5d7e;text-shadow:2px 2px 0 var(--ink),0 0 22px rgba(255,45,85,.95);
+    animation:phasepulse .5s infinite alternate}
+  @keyframes phasepulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.14)}}
   #modebadge{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;
     transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-weight:700;
     font-size:13px;padding:6px 14px;border-radius:20px;display:none;border:1px solid rgba(255,255,255,.35);
@@ -80,14 +88,14 @@
   .screen{position:absolute;inset:0;display:flex;overflow-y:auto;text-align:center;
     background:linear-gradient(160deg,#1b0e6e 0%,#0a0430 60%,#2a0a4e 100%)}
   .screen.hidden{display:none}
-  .inner{margin:auto;display:flex;flex-direction:column;align-items:center;gap:16px;
-    padding:28px 22px;width:100%}
+  .inner{margin:auto;display:flex;flex-direction:column;align-items:center;gap:15px;
+    padding:26px 22px;width:100%}
   .title{font-weight:900;color:var(--yellow);font-size:clamp(40px,min(14vw,11vh),110px);line-height:1.15;
     transform:rotate(-4deg);
     text-shadow:5px 5px 0 var(--red), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 0 0 46px rgba(255,212,0,.55)}
   .title-en{color:#fff;font-weight:900;font-size:clamp(18px,min(6vw,5vh),38px);letter-spacing:.08em;
     text-shadow:3px 3px 0 var(--ink)}
-  .rules{color:#cfd6ff;font-weight:700;font-size:clamp(13px,min(4vw,3.2vh),18px);line-height:1.9;max-width:520px;direction:rtl}
+  .rules{color:#cfd6ff;font-weight:700;font-size:clamp(13px,min(3.8vw,3vh),17px);line-height:2;max-width:540px;direction:rtl}
   .rules b{color:var(--cyan)}
   .btn{pointer-events:auto;cursor:pointer;border:4px solid var(--ink);border-radius:999px;
     background:var(--yellow);color:var(--ink);font-family:inherit;font-weight:900;
@@ -121,8 +129,9 @@
 
   <div id="hud">
     <div class="hudbox"><small>スコア SCORE</small><span id="score">0</span></div>
-    <div class="hudbox" id="lives">❤️❤️❤️</div>
+    <div class="hudbox" id="lives">❤️❤️❤️❤️❤️</div>
   </div>
+  <div id="phase"></div>
   <div id="banner"></div>
   <div id="flash"></div>
   <div id="modebadge"></div>
@@ -135,8 +144,10 @@
       <div class="title-en">DODGE the X 🔴</div>
       <div class="rules">
         الكاميرا تتعرّف على جسمك 📷<br>
-        حرّك جسمك يميناً ويساراً لتتجنّب <b>المربعات الحمراء</b> ✕!<br>
-        كل مربّع تتجاوزه = <b>+1</b> نقطة، وثلاث قلوب ❤️
+        3 مربعات X تظهر باهتة لمدة 3 ثوانٍ — العبور عليها <b>آمن</b> ✅<br>
+        ثم تتحوّل لأحمر متوهّج 3 ثوانٍ — لمسها يخسّرك <b>فرصة و5 نقاط</b> ⚠️<br>
+        قارب المربعات الخطرة لتكسب نقاطًا أكثر — كلما اقتربت زاد الأجر 🔥<br>
+        لديك 5 فرص ❤️
       </div>
       <button class="btn" id="startBtn">スタート</button>
       <div class="btnsub">▸ ابدأ</div>
@@ -177,6 +188,9 @@ const CDN_JS  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vi
 const CDN_WASM= 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
 const MODEL   = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
+const WARN_T=3, DANGER_T=3, TOUCH_PENALTY=5;   // ثواني الطور + عقوبة اللمس
+const PLAYER_Y=0.84;
+
 const stage   = document.getElementById('stage');
 const cam     = document.getElementById('cam');
 const dim     = document.getElementById('dim');
@@ -185,6 +199,7 @@ const ctx     = cvs.getContext('2d');
 const hud     = document.getElementById('hud');
 const scoreEl = document.getElementById('score');
 const livesEl = document.getElementById('lives');
+const phaseEl = document.getElementById('phase');
 const banner  = document.getElementById('banner');
 const flashEl = document.getElementById('flash');
 const badge   = document.getElementById('modebadge');
@@ -218,8 +233,9 @@ function beep(freq, dur, type='square', gain=0.08, when=0){
 const sfx = {
   tick: ()=>beep(660,.12,'square',.09),
   go:   ()=>{beep(990,.3,'square',.1); beep(1320,.3,'square',.06,.05);},
+  warn: ()=>beep(430,.09,'sine',.05),
+  danger:()=>{beep(620,.12,'square',.09); beep(830,.12,'square',.09,.13); beep(620,.14,'square',.09,.26);},
   hit:  ()=>{beep(140,.3,'sawtooth',.14); beep(90,.35,'square',.1,.02);},
-  dodge:()=>beep(1500,.04,'sine',.03),
   bonus:()=>{[880,1108,1318,1760].forEach((f,i)=>beep(f,.12,'square',.07,i*.07));},
   over: ()=>{[660,520,392,262].forEach((f,i)=>beep(f,.25,'sawtooth',.09,i*.18));}
 };
@@ -228,17 +244,17 @@ const sfx = {
 const S = {
   mode:'idle',            // idle | loading | countdown | play | over
   input:'none',           // camera | touch | none
-  score:0, lives:3, streak:0, elapsed:0,
+  score:0, chances:5, proxTotal:0, lastPraise:0, rateAcc:0, rate:0, elapsed:0,
   playerX:0.5, targetX:0.5, invulnUntil:0,
   squares:[], particles:[],
-  nextSpawn:0, spawnGap:0.85, lastTs:0,
+  cycle:'warn', cycleT:WARN_T, lastTs:0,
   pose:null, landmarker:null, lastVideoTime:-1, lastPoseAt:0,
   best: parseInt(localStorage.getItem('dodgeXBest')||'0',10)
 };
 
-function sqSize(){ return Math.max(44, Math.min(92, Math.min(W,H)*0.115)); }
-function playerR(){ return Math.max(30, Math.min(W,H)*0.06); }
-const PLAYER_Y = 0.84;
+function sqSize(){ return Math.max(34, Math.min(80, Math.min(W,H)*0.10)); }
+function playerR(){ return Math.max(24, Math.min(W,H)*0.06); }
+function killHalf(){ return sqSize()*0.5 + playerR()*0.5; }   // نصف مسافة التصادم
 
 /* ================= الكاميرا + MediaPipe ================= */
 async function initCameraAndPose(){
@@ -318,26 +334,58 @@ function keyboardStep(dt){
 }
 function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 
-/* ================= توليد المربعات ================= */
-function spawnSquare(x, vy){
-  S.squares.push({
-    x: clamp(x,0.06,0.94),
-    y: -sqSize(),
-    vy: vy!==undefined ? vy : (0.42+S.elapsed*0.011)*H,
-    rot:(Math.random()-0.5)*0.5, rv:(Math.random()-0.5)*1.6,
-    wob:Math.random()*6.28
-  });
+/* ================= دورة المربعات: تحذير 3ث → خطر 3ث ================= */
+function setCycle(c){ S.cycle=c; S.cycleT=(c==='warn'?WARN_T:DANGER_T); }
+function spawnCycle(){
+  // 3 مربعات بمسافات مضمونة حتى يبقى دائماً فراغ آمن بينها
+  const span=0.30+Math.random()*0.06;          // المسافة بين المراكز (نسبة من العرض)
+  let c1=0.14+Math.random()*0.10;
+  let c3=c1+2*span;
+  if(c3>0.86) c1=Math.max(0.10, c1-(c3-0.86)); // إزاحة لليسار إذا تجاوزت الحد
+  S.squares=[c1, c1+span, c1+2*span].map(x=>({x:clamp(x,0.08,0.92), pulse:Math.random()*6.28}));
 }
-function maybeSpawn(dt){
-  S.nextSpawn-=dt;
-  if(S.nextSpawn>0) return;
-  S.spawnGap=Math.max(0.34, 0.85 - S.elapsed*0.010);
-  S.nextSpawn=S.spawnGap*(0.75+Math.random()*0.5);
-  const r=Math.random();
-  let x;
-  if(r<0.35) x=S.playerX+(Math.random()-0.5)*0.5;      // قرب اللاعب للتحدي
-  else       x=0.06+Math.random()*0.88;
-  spawnSquare(x);
+function updateCycle(dt, ts){
+  S.cycleT-=dt;
+  if(S.cycleT<=0){
+    if(S.cycle==='warn'){ setCycle('danger'); sfx.danger(); }
+    else { spawnCycle(); setCycle('warn'); sfx.warn(); }
+  }
+  if(S.cycle!=='danger') { S.rate=0; return; }
+  const kh=killHalf(), px=S.playerX*W;
+  let rate=0;
+  for(const s of S.squares){
+    const d=Math.abs(s.x*W-px);
+    // لمس المربع الخطر: فرصة ناقصة + عقوبة نقاط
+    if(ts>S.invulnUntil && d<kh){
+      onHit(s);
+      if(S.mode!=='play') return;
+      continue;
+    }
+    // مكافأة الاقتراب: كلما جازفت واقتربت زاد الأجر (ثانيةً)
+    if(d<kh+20) rate+=3;
+    else if(d<kh+52) rate+=2;
+    else if(d<kh+90) rate+=1;
+  }
+  S.rate=rate;
+  S.rateAcc+=rate*dt;
+  while(S.rateAcc>=1){
+    S.rateAcc-=1; S.score++; S.proxTotal++;
+    scoreEl.textContent=S.score;
+  }
+  if(S.proxTotal>=S.lastPraise+25){
+    S.lastPraise=S.proxTotal;
+    sfx.bonus(); popBanner('接近ボーナス!','Risk Bonus');
+  }
+}
+function onHit(s){
+  S.chances--; S.score=Math.max(0, S.score-TOUCH_PENALTY);
+  S.rateAcc=0;
+  renderChances(); scoreEl.textContent=S.score;
+  sfx.hit(); doFlash(); doShake();
+  boom(s.x*W, PLAYER_Y*H, '#ff2d55', 26);
+  popBanner('アウト!','Hit −5');
+  S.invulnUntil=performance.now()+1200;
+  if(S.chances<=0) gameOver();
 }
 
 /* ================= تأثيرات ================= */
@@ -356,18 +404,16 @@ function boom(x,y,color,n){
       r:2+Math.random()*4,c:Math.random()<.5?color:'#fff'});
   }
 }
-const PRAISE=['ナイス!','すごい!!','ヤバい!!','神対応!!','回避の極み!'];
 
 /* ================= دورة اللعب ================= */
 function resetRun(){
-  S.score=0; S.lives=3; S.streak=0; S.elapsed=0;
-  S.squares=[]; S.particles=[]; S.nextSpawn=0.6; S.spawnGap=0.85;
+  S.score=0; S.chances=5; S.proxTotal=0; S.lastPraise=0; S.rateAcc=0; S.rate=0; S.elapsed=0;
+  S.particles=[];
   S.playerX=0.5; S.targetX=0.5; S.invulnUntil=0;
-  scoreEl.textContent='0'; renderLives();
+  spawnCycle(); setCycle('warn');
+  scoreEl.textContent='0'; renderChances();
 }
-function renderLives(){
-  livesEl.textContent='❤️'.repeat(S.lives)+'🖤'.repeat(Math.max(0,3-S.lives));
-}
+function renderChances(){ livesEl.textContent='❤️'.repeat(S.chances); }
 async function startGame(){
   audio();
   titleScr.classList.add('hidden'); overScr.classList.add('hidden');
@@ -399,7 +445,7 @@ function gameOver(){
   if(S.score>S.best){ S.best=S.score; localStorage.setItem('dodgeXBest',String(S.best)); }
   document.getElementById('finalScore').textContent=S.score;
   document.getElementById('best').textContent='🏆 最高: '+S.best;
-  setTimeout(()=>{ hud.classList.remove('on'); overScr.classList.remove('hidden'); }, 700);
+  setTimeout(()=>{ hud.classList.remove('on'); phaseEl.classList.remove('on'); overScr.classList.remove('hidden'); }, 700);
 }
 
 function loop(ts){
@@ -414,39 +460,19 @@ function loop(ts){
   }
   if(S.mode==='play'){
     S.elapsed+=dt;
-    maybeSpawn(dt);
-    updateSquares(dt, ts);
+    updateCycle(dt, ts);
     updateParticles(dt);
   }
-  draw(poseFresh);
+  updatePhaseBox();
+  draw(poseFresh, ts);
   if(S.mode==='play'||S.mode==='countdown') requestAnimationFrame(loop);
 }
-
-function updateSquares(dt, ts){
-  const sq=sqSize(), r=playerR(), py=PLAYER_Y*H;
-  for(let i=S.squares.length-1;i>=0;i--){
-    const s=S.squares[i];
-    s.y+=s.vy*dt; s.rot+=s.rv*dt; s.wob+=dt*6;
-    // تصادم
-    if(ts>S.invulnUntil && s.y>py-r*1.3 && s.y<py+sq*0.6 &&
-       Math.abs(s.x*W - S.playerX*W) < r+sq*0.42){
-      S.squares.splice(i,1);
-      S.lives--; S.streak=0; renderLives();
-      sfx.hit(); doFlash(); doShake();
-      boom(s.x*W, py, '#ff2d55', 26);
-      popBanner('アウト!','Hit!');
-      S.invulnUntil=ts+1100;
-      if(S.lives<=0){ gameOver(); return; }
-      continue;
-    }
-    // تجاوز
-    if(s.y-sq/2>H){
-      S.squares.splice(i,1);
-      S.score++; S.streak++; scoreEl.textContent=S.score;
-      sfx.dodge();
-      if(S.streak%10===0){ sfx.bonus(); popBanner(PRAISE[Math.floor(Math.random()*PRAISE.length)],'COMBO +10'); boom(S.playerX*W, PLAYER_Y*H-40, '#29e7ff', 18); }
-    }
-  }
+function updatePhaseBox(){
+  if(S.mode!=='play'&&S.mode!=='countdown'){ phaseEl.classList.remove('on'); return; }
+  phaseEl.classList.add('on');
+  const n=Math.max(1,Math.ceil(S.cycleT));
+  if(S.cycle==='warn'){ phaseEl.textContent='警告 '+n; phaseEl.className='on warn'; }
+  else { phaseEl.textContent='危険 '+n+'!'; phaseEl.className='on danger'; }
 }
 function updateParticles(dt){
   for(let i=S.particles.length-1;i>=0;i--){
@@ -457,26 +483,11 @@ function updateParticles(dt){
 }
 
 /* ================= الرسم ================= */
-function draw(personVisible){
+function draw(personVisible, ts){
+  ts = ts||performance.now();
   ctx.clearRect(0,0,W,H);
-  // المربعات
   const sq=sqSize();
-  for(const s of S.squares){
-    ctx.save();
-    ctx.translate(s.x*W + Math.sin(s.wob)*6, s.y);
-    ctx.rotate(s.rot*0.3);
-    ctx.shadowColor='rgba(255,45,85,.7)'; ctx.shadowBlur=18;
-    ctx.fillStyle='#ff2d55';
-    roundRect(-sq/2,-sq/2,sq,sq,sq*0.22); ctx.fill();
-    ctx.shadowBlur=0;
-    ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(4,sq*0.09); ctx.lineCap='round';
-    const k=sq*0.26;
-    ctx.beginPath();
-    ctx.moveTo(-k,-k); ctx.lineTo(k,k);
-    ctx.moveTo(k,-k); ctx.lineTo(-k,k);
-    ctx.stroke();
-    ctx.restore();
-  }
+  for(const s of S.squares) drawSquare(s, sq, ts/1000);
   // جزيئات
   for(const p of S.particles){
     ctx.globalAlpha=1-p.t/p.life;
@@ -487,22 +498,30 @@ function draw(personVisible){
   // اللاعب
   if(S.mode==='play'||S.mode==='countdown'){
     const px=S.playerX*W, py=PLAYER_Y*H, r=playerR();
-    const blink = performance.now()<S.invulnUntil && (Math.floor(performance.now()/120)%2===0);
+    const blink = ts<S.invulnUntil && (Math.floor(ts/120)%2===0);
     if(!blink){
       ctx.save();
-      // هالة نيون
       ctx.shadowColor='#29e7ff'; ctx.shadowBlur=26;
       ctx.strokeStyle='#29e7ff'; ctx.lineWidth=5;
       ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.stroke();
       ctx.shadowBlur=0;
       ctx.fillStyle='rgba(41,231,255,.14)';
       ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.fill();
-      // شخصية
       ctx.font=`${r*1.5}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
       const lean=clamp((S.targetX-S.playerX)*3,-1,1);
       ctx.translate(px,py); ctx.rotate(lean*0.25);
       ctx.fillText('🏃',0,r*0.08);
       ctx.restore();
+      // مؤشر مكافأة الاقتراب الحالية
+      if(S.rate>0 && S.mode==='play'){
+        ctx.save();
+        ctx.fillStyle='#ffd400'; ctx.font=`900 ${Math.round(r*0.6)}px "Noto Sans JP",sans-serif`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=6;
+        ctx.fillText('接近 +'+S.rate+'/秒', px, py-r*1.9);
+        ctx.shadowBlur=0;
+        ctx.restore();
+      }
       // تلميح غياب الجسم (سطران منفصلان لتفادي خلط الاتجاهات)
       if(S.input==='camera' && !personVisible){
         ctx.fillStyle='rgba(0,0,0,.65)';
@@ -515,6 +534,35 @@ function draw(personVisible){
       }
     }
   }
+}
+// مربع واحد: باهت منقّط في طور التحذير، متوهّج نابض في طور الخطر
+function drawSquare(s, sq, t){
+  const px=s.x*W, py=PLAYER_Y*H;
+  ctx.save();
+  ctx.translate(px,py);
+  if(S.cycle==='warn'){
+    const a=0.13+0.05*Math.sin(t*3+s.pulse);
+    ctx.fillStyle=`rgba(255,45,85,${a.toFixed(3)})`;
+    roundRect(-sq/2,-sq/2,sq,sq,sq*0.22); ctx.fill();
+    ctx.setLineDash([7,6]);
+    ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=3;
+    roundRect(-sq/2,-sq/2,sq,sq,sq*0.22); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.lineWidth=Math.max(3,sq*0.08); ctx.lineCap='round';
+    const k=sq*0.24;
+    ctx.beginPath(); ctx.moveTo(-k,-k); ctx.lineTo(k,k); ctx.moveTo(k,-k); ctx.lineTo(-k,k); ctx.stroke();
+  }else{
+    const sc=1+0.05*Math.sin(t*12+s.pulse);
+    ctx.scale(sc,sc);
+    ctx.shadowColor='rgba(255,45,85,.95)'; ctx.shadowBlur=30;
+    ctx.fillStyle='#ff2d55';
+    roundRect(-sq/2,-sq/2,sq,sq,sq*0.22); ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(4,sq*0.1); ctx.lineCap='round';
+    const k=sq*0.26;
+    ctx.beginPath(); ctx.moveTo(-k,-k); ctx.lineTo(k,k); ctx.moveTo(k,-k); ctx.lineTo(-k,k); ctx.stroke();
+  }
+  ctx.restore();
 }
 function roundRect(x,y,w,h,r){
   ctx.beginPath();
@@ -530,7 +578,7 @@ function roundRect(x,y,w,h,r){
 document.getElementById('startBtn').addEventListener('click', ()=>{ audio(); startGame(); });
 document.getElementById('retryBtn').addEventListener('click', ()=>{ audio(); startGame(); });
 document.getElementById('homeBtn').addEventListener('click', ()=>{
-  overScr.classList.add('hidden'); hud.classList.remove('on'); badge.classList.remove('on');
+  overScr.classList.add('hidden'); hud.classList.remove('on'); phaseEl.classList.remove('on'); badge.classList.remove('on');
   titleScr.classList.remove('hidden'); S.mode='idle'; S.input='none';
   if(cam.srcObject){ cam.srcObject.getTracks().forEach(t=>t.stop()); cam.srcObject=null; }
   cam.classList.remove('on'); dim.classList.remove('on');
@@ -539,12 +587,13 @@ document.getElementById('homeBtn').addEventListener('click', ()=>{
 
 /* ================= واجهة الاختبار (للتحقق الآلي) ================= */
 window.__dodge={
-  get state(){ return {mode:S.mode, input:S.input, score:S.score, lives:S.lives,
-    squares:S.squares.length, playerX:S.playerX, best:S.best}; },
+  get state(){ return {mode:S.mode, input:S.input, score:S.score, chances:S.chances,
+    cycle:S.cycle, cycleT:+S.cycleT.toFixed(2), rate:S.rate,
+    squareXs:S.squares.map(s=>+s.x.toFixed(3)), playerX:+S.playerX.toFixed(3), best:S.best}; },
   start: ()=>startGame(),
   setPlayer:(v)=>{ S.targetX=clamp(v,0.06,0.94); S.playerX=S.targetX; },
-  spawnAt:(x)=>spawnSquare(x),
-  forceHit:()=>{ spawnSquare(S.playerX, Math.max(600, H*0.9)); },
+  forceDanger:()=>{ setCycle('danger'); },
+  hitNow:()=>{ if(S.cycle!=='danger') setCycle('danger'); S.squares=[{x:S.playerX, pulse:0}]; S.invulnUntil=0; },
   skipCountdown:()=>{ if(S.mode==='countdown'){ S.mode='play'; S.lastTs=performance.now(); requestAnimationFrame(loop);} }
 };
 draw(true);
