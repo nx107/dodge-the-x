@@ -29,20 +29,24 @@
       rgba(255,255,255,.16) 0deg 4deg, rgba(255,255,255,0) 4deg 14deg);
     animation:spin 24s linear infinite;opacity:.7}
   @keyframes spin{to{transform:rotate(360deg)}}
+  /* فينييت خفيف: يغمّق الأطراف فقط دون حجب صورة الكاميرا */
   #vignette{position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(ellipse at 50% 42%, rgba(27,14,110,.15) 0%, rgba(10,4,48,.82) 78%)}
+    background:radial-gradient(ellipse at 50% 42%, rgba(27,14,110,.06) 0%, rgba(10,4,48,.55) 82%)}
 
   #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-    transform:scaleX(-1);filter:saturate(1.15) contrast(1.05);display:none}
+    transform:scaleX(-1);filter:saturate(1.12) contrast(1.04);display:none}
   #cam.on{display:block}
-  #dim{position:absolute;inset:0;background:rgba(12,5,50,.52);pointer-events:none;display:none}
+  /* تعتيم خفيف لتحسين قراءة عناصر اللعبة فوق البث */
+  #dim{position:absolute;inset:0;background:rgba(12,5,50,.26);pointer-events:none;display:none}
   #dim.on{display:block}
 
   #game{position:absolute;inset:0;width:100%;height:100%}
 
   /* ====== HUD ====== */
   #hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;
-    display:none;justify-content:space-between;align-items:flex-start;padding:0 12px;pointer-events:none}
+    display:none;justify-content:space-between;align-items:flex-start;
+    padding:0 max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+    pointer-events:none}
   #hud.on{display:flex}
   .hudbox{background:var(--yellow);color:var(--ink);font-weight:900;border:4px solid var(--ink);
     border-radius:14px;padding:7px 14px;transform:skewX(-8deg);
@@ -57,10 +61,10 @@
   #phase.danger{color:#ff5d7e;text-shadow:2px 2px 0 var(--ink),0 0 22px rgba(255,45,85,.95);
     animation:phasepulse .5s infinite alternate}
   @keyframes phasepulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.14)}}
-  #modebadge{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;
+  #modebadge{position:absolute;bottom:max(12px, env(safe-area-inset-bottom));left:50%;
     transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-weight:700;
     font-size:13px;padding:6px 14px;border-radius:20px;display:none;border:1px solid rgba(255,255,255,.35);
-    direction:rtl}
+    direction:rtl;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #modebadge.on{display:block}
 
   /* ====== البانر الكبير ====== */
@@ -88,14 +92,14 @@
   .screen{position:absolute;inset:0;display:flex;overflow-y:auto;text-align:center;
     background:linear-gradient(160deg,#1b0e6e 0%,#0a0430 60%,#2a0a4e 100%)}
   .screen.hidden{display:none}
-  .inner{margin:auto;display:flex;flex-direction:column;align-items:center;gap:15px;
+  .inner{margin:auto;display:flex;flex-direction:column;align-items:center;gap:14px;
     padding:26px 22px;width:100%}
-  .title{font-weight:900;color:var(--yellow);font-size:clamp(40px,min(14vw,11vh),110px);line-height:1.15;
+  .title{font-weight:900;color:var(--yellow);font-size:clamp(38px,min(14vw,11vh),110px);line-height:1.15;
     transform:rotate(-4deg);
     text-shadow:5px 5px 0 var(--red), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 0 0 46px rgba(255,212,0,.55)}
   .title-en{color:#fff;font-weight:900;font-size:clamp(18px,min(6vw,5vh),38px);letter-spacing:.08em;
     text-shadow:3px 3px 0 var(--ink)}
-  .rules{color:#cfd6ff;font-weight:700;font-size:clamp(13px,min(3.8vw,3vh),17px);line-height:2;max-width:540px;direction:rtl}
+  .rules{color:#cfd6ff;font-weight:700;font-size:clamp(12px,min(3.6vw,2.8vh),17px);line-height:2;max-width:560px;direction:rtl}
   .rules b{color:var(--cyan)}
   .btn{pointer-events:auto;cursor:pointer;border:4px solid var(--ink);border-radius:999px;
     background:var(--yellow);color:var(--ink);font-family:inherit;font-weight:900;
@@ -104,7 +108,7 @@
   .btn:active{transform:skewX(-6deg) translateY(6px);box-shadow:0 2px 0 #b98d00}
   .btn.ghost{background:#fff;box-shadow:0 8px 0 #9aa0c0, 0 14px 24px rgba(0,0,0,.5)}
   .btnsub{color:var(--cyan);font-weight:700;font-size:14px;margin-top:-6px;direction:rtl}
-  .note{color:#8f97d6;font-size:12px;font-weight:700;max-width:460px;line-height:1.8;direction:rtl}
+  .note{color:#8f97d6;font-size:12px;font-weight:700;max-width:470px;line-height:1.8;direction:rtl}
   .scoreline{font-weight:900;color:#fff;font-size:clamp(24px,min(8vw,6vh),54px);
     text-shadow:3px 3px 0 var(--ink)}
   .scoreline .big{color:var(--yellow);font-size:1.5em}
@@ -143,15 +147,15 @@
       <div class="title">回避せよ!!</div>
       <div class="title-en">DODGE the X 🔴</div>
       <div class="rules">
-        الكاميرا تتعرّف على جسمك 📷<br>
-        3 مربعات X تظهر باهتة لمدة 3 ثوانٍ — العبور عليها <b>آمن</b> ✅<br>
-        ثم تتحوّل لأحمر متوهّج 3 ثوانٍ — لمسها يخسّرك <b>فرصة و5 نقاط</b> ⚠️<br>
-        قارب المربعات الخطرة لتكسب نقاطًا أكثر — كلما اقتربت زاد الأجر 🔥<br>
-        لديك 5 فرص ❤️
+        الكاميرا تتعرّف على جسمك — المستطيل السماوي المنقّط يوضّح مكانك على الشاشة 📷<br>
+        3 مربعات X تظهر <b>عشوائيًا في كامل مشهد الكاميرا</b>: باهتة 3 ثوانٍ — العبور عليها <b>آمن</b> ✅<br>
+        ثم متوهّجة أحمر 3 ثوانٍ ⚠️ — أي مربّع يتقاطع مع مستطيل جسمك يخسّرك <b>فرصة و5 نقاط</b><br>
+        قارب المربعات المتوهّجة بجسمك دون لمسها لتكسب نقاط اقتراب <b>+1/+2/+3</b> 🔥<br>
+        لديك 5 فرص ❤️ — اللعبة تتكيّف مع الطولي والعرضي
       </div>
       <button class="btn" id="startBtn">スタート</button>
       <div class="btnsub">▸ ابدأ</div>
-      <div class="note">🔒 الفيديو يُعالَج على جهازك فقط ولا يُرسل لأي خادم.<br>إذا لم تُمنح الكاميرا، العب باللمس أو الأسهم.</div>
+      <div class="note">🔒 الفيديو يُعالَج على جهازك فقط ولا يُرسل لأي خادم.<br>إذا لم تُمنح الكاميرا، العب باللمس أو الأسهم (مربعات في الأسفل).</div>
     </div>
   </div>
 
@@ -189,7 +193,7 @@ const CDN_WASM= 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wa
 const MODEL   = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
 const WARN_T=3, DANGER_T=3, TOUCH_PENALTY=5;   // ثواني الطور + عقوبة اللمس
-const PLAYER_Y=0.84;
+const PLAYER_Y=0.84;                            // خط اللاعب في وضع اللمس
 
 const stage   = document.getElementById('stage');
 const cam     = document.getElementById('cam');
@@ -216,6 +220,9 @@ function resize(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
 }
 window.addEventListener('resize', resize);
+// التكيف مع تدوير الجهاز (آيفون/أندرويد)
+window.addEventListener('orientationchange', ()=>{ setTimeout(resize,150); setTimeout(resize,500); });
+if(window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 resize();
 
 /* ================= الصوت (WebAudio) ================= */
@@ -248,13 +255,15 @@ const S = {
   playerX:0.5, targetX:0.5, invulnUntil:0,
   squares:[], particles:[],
   cycle:'warn', cycleT:WARN_T, lastTs:0,
-  pose:null, landmarker:null, lastVideoTime:-1, lastPoseAt:0,
+  landmarker:null, lastVideoTime:-1,
+  bodyVideo:null,         // صندوق الجسم بإحداثيات الفيديو (0..1)
+  bodyBoxScreen:null,     // نفس الصندوق بإحداثيات الشاشة
   best: parseInt(localStorage.getItem('dodgeXBest')||'0',10)
 };
 
 function sqSize(){ return Math.max(34, Math.min(80, Math.min(W,H)*0.10)); }
 function playerR(){ return Math.max(24, Math.min(W,H)*0.06); }
-function killHalf(){ return sqSize()*0.5 + playerR()*0.5; }   // نصف مسافة التصادم
+function killHalf(){ return sqSize()*0.5 + playerR()*0.5; }   // وضع اللمس
 
 /* ================= الكاميرا + MediaPipe ================= */
 async function initCameraAndPose(){
@@ -293,6 +302,7 @@ async function initCameraAndPose(){
   badge.classList.add('on');
 }
 
+/* كشف الجسم: صندوق محيطي للنقاط الظاهرة (إحداثيات الفيديو) */
 function detectPose(now){
   if(!S.landmarker || cam.readyState<2) return;
   if(cam.currentTime===S.lastVideoTime) return;
@@ -300,15 +310,32 @@ function detectPose(now){
   let res;
   try{ res=S.landmarker.detectForVideo(cam, now); }catch(e){ return; }
   const lm = res && res.landmarks && res.landmarks[0];
-  if(!lm) return;
-  const vis = i => lm[i] && (lm[i].visibility===undefined || lm[i].visibility>0.5);
-  let x=null;
-  if(vis(23)&&vis(24)) x=(lm[23].x+lm[24].x)/2;       // الوركين
-  else if(vis(11)&&vis(12)) x=(lm[11].x+lm[12].x)/2;   // الكتفين
-  else if(vis(0)) x=lm[0].x;                           // الأنف
-  if(x===null) return;
-  S.pose = 1 - x; // انعكاس المرآة (الفيديو معكوس عرضياً)
-  S.lastPoseAt = now;
+  if(!lm){ S.bodyVideo=null; return; }
+  const pts=[];
+  for(let i=0;i<lm.length;i++){
+    const p=lm[i];
+    if(p && (p.visibility===undefined || p.visibility>0.5)) pts.push(p);
+  }
+  if(pts.length<3){ S.bodyVideo=null; return; }
+  let x0=1,y0=1,x1=0,y1=0;
+  for(const p of pts){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
+  const ex=(x1-x0)*0.03, ey=(y1-y0)*0.03;   // توسيع طفيف
+  S.bodyVideo=[Math.max(0,x0-ex), Math.min(1,x1+ex), Math.max(0,y0-ey), Math.min(1,y1+ey)];
+}
+
+/* تحويل صندوق الجسم من إحداثيات الفيديو إلى الشاشة مع مراعاة قصّ object-fit:cover والمرآة */
+function computeBodyScreen(){
+  if(!S.bodyVideo || cam.readyState<2 || !cam.videoWidth){ S.bodyBoxScreen=null; return; }
+  const vw=cam.videoWidth, vh=cam.videoHeight;
+  const s=Math.max(W/vw, H/vh);            // مقياس القصّ
+  const rw=vw*s, rh=vh*s;
+  const ox=(W-rw)/2, oy=(H-rh)/2;
+  const [vx0,vx1,vy0,vy1]=S.bodyVideo;
+  const X0=W-(vx1*rw+ox), X1=W-(vx0*rw+ox); // انعكاس المرآة
+  const Y0=vy0*rh+oy, Y1=vy1*rh+oy;
+  // هوامش تسامح داخلية (تقليل صرامة التصادم)
+  const padX=Math.min((X1-X0)*0.15, 22), padY=Math.min((Y1-Y0)*0.15, 22);
+  S.bodyBoxScreen={x0:X0+padX, y0:Y0+padY, x1:X1-padX, y1:Y1-padY};
 }
 
 /* ================= المدخلات البديلة (لمس/لوحة مفاتيح) ================= */
@@ -336,37 +363,72 @@ function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
 
 /* ================= دورة المربعات: تحذير 3ث → خطر 3ث ================= */
 function setCycle(c){ S.cycle=c; S.cycleT=(c==='warn'?WARN_T:DANGER_T); }
-function spawnCycle(){
-  // 3 مربعات بمسافات مضمونة حتى يبقى دائماً فراغ آمن بينها
-  const span=0.30+Math.random()*0.06;          // المسافة بين المراكز (نسبة من العرض)
+
+/* وضع الكاميرا: 3 مربعات بمواقع عشوائية في كامل مشهد الكاميرا */
+function spawnCycleCamera(){
+  const sq=sqSize();
+  const mx=Math.min(0.25, (sq*0.62)/W);    // هامش حتى لا تخرج عن الشاشة
+  const pts=[]; let guard=0;
+  while(pts.length<3 && guard<40){
+    guard++;
+    const nx=mx+Math.random()*(1-2*mx);
+    const ny=0.20+Math.random()*0.70;      // تحت الـHUD وفوق الحافة
+    if(pts.some(p=>Math.hypot((p.nx-nx)*W,(p.ny-ny)*H)<sq*0.95)) continue;
+    pts.push({nx, ny, pulse:Math.random()*6.28});
+  }
+  while(pts.length<3) pts.push({nx:0.15+pts.length*0.3, ny:0.30+pts.length*0.2, pulse:0});
+  S.squares=pts;
+}
+/* وضع اللمس: 3 مربعات في خط أسفل الشاشة مع فراغات آمنة */
+function spawnCycleTouch(){
+  const span=0.30+Math.random()*0.06;
   let c1=0.14+Math.random()*0.10;
   let c3=c1+2*span;
-  if(c3>0.86) c1=Math.max(0.10, c1-(c3-0.86)); // إزاحة لليسار إذا تجاوزت الحد
-  S.squares=[c1, c1+span, c1+2*span].map(x=>({x:clamp(x,0.08,0.92), pulse:Math.random()*6.28}));
+  if(c3>0.86) c1=Math.max(0.10, c1-(c3-0.86));
+  S.squares=[c1, c1+span, c1+2*span].map(x=>({nx:clamp(x,0.08,0.92), ny:PLAYER_Y, pulse:Math.random()*6.28}));
 }
+function spawnCycle(){ (S.input==='camera') ? spawnCycleCamera() : spawnCycleTouch(); }
+
 function updateCycle(dt, ts){
   S.cycleT-=dt;
   if(S.cycleT<=0){
     if(S.cycle==='warn'){ setCycle('danger'); sfx.danger(); }
     else { spawnCycle(); setCycle('warn'); sfx.warn(); }
   }
-  if(S.cycle!=='danger') { S.rate=0; return; }
-  const kh=killHalf(), px=S.playerX*W;
+  if(S.cycle!=='danger'){ S.rate=0; return; }
   const invuln = ts<S.invulnUntil;   // خلال الحصانة بعد الإصابة: لا تصادم ولا نقاط
+  const sq=sqSize();
   let rate=0;
+  const camMode = S.input==='camera';
+  const bb = camMode ? S.bodyBoxScreen : null;
+  if(camMode && !bb){ S.rate=0; return; }   // لا جسم مرصود: لا تصادم ولا نقاط
   for(const s of S.squares){
-    const d=Math.abs(s.x*W-px);
-    // لمس المربع الخطر: فرصة ناقصة + عقوبة نقاط
-    if(!invuln && d<kh){
-      onHit(s);
-      if(S.mode!=='play') return;
-      continue;
+    const sx=s.nx*W, sy=s.ny*H;
+    if(camMode){
+      // تصادم: تقاطع صندوق المربع مع صندوق الجسم
+      const kx=sq*0.40, ky=sq*0.40;
+      if(!invuln && sx-kx<bb.x1 && sx+kx>bb.x0 && sy-ky<bb.y1 && sy+ky>bb.y0){
+        onHit(s,sx,sy);
+        if(S.mode!=='play') return;
+        continue;
+      }
+      if(invuln) continue;
+      // مكافأة اقتراب: المسافة من مركز المربع إلى حافة صندوق الجسم
+      const dx=Math.max(0, bb.x0-sx, sx-bb.x1);
+      const dy=Math.max(0, bb.y0-sy, sy-bb.y1);
+      const d=Math.hypot(dx,dy)-sq*0.4;
+      if(d<25) rate+=3; else if(d<60) rate+=2; else if(d<105) rate+=1;
+    }else{
+      const px=S.playerX*W;
+      const d=Math.abs(sx-px);
+      if(!invuln && d<killHalf()){
+        onHit(s,sx,sy);
+        if(S.mode!=='play') return;
+        continue;
+      }
+      if(invuln) continue;
+      if(d<killHalf()+20) rate+=3; else if(d<killHalf()+52) rate+=2; else if(d<killHalf()+90) rate+=1;
     }
-    if(invuln) continue;
-    // مكافأة الاقتراب: كلما جازفت واقتربت زاد الأجر (ثانيةً)
-    if(d<kh+20) rate+=3;
-    else if(d<kh+52) rate+=2;
-    else if(d<kh+90) rate+=1;
   }
   S.rate=rate;
   S.rateAcc+=rate*dt;
@@ -379,12 +441,12 @@ function updateCycle(dt, ts){
     sfx.bonus(); popBanner('接近ボーナス!','Risk Bonus');
   }
 }
-function onHit(s){
+function onHit(s,sx,sy){
   S.chances--; S.score=Math.max(0, S.score-TOUCH_PENALTY);
   S.rateAcc=0;
   renderChances(); scoreEl.textContent=S.score;
   sfx.hit(); doFlash(); doShake();
-  boom(s.x*W, PLAYER_Y*H, '#ff2d55', 26);
+  boom(sx, sy, '#ff2d55', 26);
   popBanner('アウト!','Hit −5');
   S.invulnUntil=performance.now()+1200;
   if(S.chances<=0) gameOver();
@@ -453,12 +515,14 @@ function gameOver(){
 function loop(ts){
   const dt=Math.min(0.05,(ts-(S.lastTs||ts))/1000);
   S.lastTs=ts;
-  const poseFresh = (ts-S.lastPoseAt)<2500;
   if(S.mode==='play'||S.mode==='countdown'){
     detectPose(ts);
-    if(S.input==='camera'&&poseFresh&&S.pose!==null) S.targetX=clamp(S.pose,0.06,0.94);
-    keyboardStep(dt);
-    S.playerX += (S.targetX-S.playerX)*Math.min(1, dt*10);
+    if(S.input==='camera'){
+      computeBodyScreen();
+    }else{
+      keyboardStep(dt);
+      S.playerX += (S.targetX-S.playerX)*Math.min(1, dt*10);
+    }
   }
   if(S.mode==='play'){
     S.elapsed+=dt;
@@ -466,7 +530,7 @@ function loop(ts){
     updateParticles(dt);
   }
   updatePhaseBox();
-  draw(poseFresh, ts);
+  draw(ts);
   if(S.mode==='play'||S.mode==='countdown') requestAnimationFrame(loop);
 }
 function updatePhaseBox(){
@@ -485,7 +549,7 @@ function updateParticles(dt){
 }
 
 /* ================= الرسم ================= */
-function draw(personVisible, ts){
+function draw(ts){
   ts = ts||performance.now();
   ctx.clearRect(0,0,W,H);
   const sq=sqSize();
@@ -497,35 +561,32 @@ function draw(personVisible, ts){
     ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.28); ctx.fill();
     ctx.globalAlpha=1;
   }
-  // اللاعب
   if(S.mode==='play'||S.mode==='countdown'){
-    const px=S.playerX*W, py=PLAYER_Y*H, r=playerR();
     const blink = ts<S.invulnUntil && (Math.floor(ts/120)%2===0);
-    if(!blink){
-      ctx.save();
-      ctx.shadowColor='#29e7ff'; ctx.shadowBlur=26;
-      ctx.strokeStyle='#29e7ff'; ctx.lineWidth=5;
-      ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.stroke();
-      ctx.shadowBlur=0;
-      ctx.fillStyle='rgba(41,231,255,.14)';
-      ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.fill();
-      ctx.font=`${r*1.5}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
-      const lean=clamp((S.targetX-S.playerX)*3,-1,1);
-      ctx.translate(px,py); ctx.rotate(lean*0.25);
-      ctx.fillText('🏃',0,r*0.08);
-      ctx.restore();
-      // مؤشر مكافأة الاقتراب الحالية
-      if(S.rate>0 && S.mode==='play'){
+    if(S.input==='camera'){
+      // وضع الكاميرا: مستطيل سماوي منقّط حول جسمك المرصود
+      const bb=S.bodyBoxScreen;
+      if(bb && !blink){
         ctx.save();
-        ctx.fillStyle='#ffd400'; ctx.font=`900 ${Math.round(r*0.6)}px "Noto Sans JP",sans-serif`;
-        ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=6;
-        ctx.fillText('接近 +'+S.rate+'/秒', px, py-r*1.9);
-        ctx.shadowBlur=0;
+        ctx.strokeStyle='#29e7ff'; ctx.lineWidth=4; ctx.setLineDash([11,8]);
+        ctx.shadowColor='rgba(41,231,255,.9)'; ctx.shadowBlur=16;
+        roundRect(bb.x0,bb.y0,bb.x1-bb.x0,bb.y1-bb.y0,14); ctx.stroke();
+        ctx.setLineDash([]); ctx.shadowBlur=0;
+        ctx.fillStyle='rgba(41,231,255,.07)';
+        roundRect(bb.x0,bb.y0,bb.x1-bb.x0,bb.y1-bb.y0,14); ctx.fill();
         ctx.restore();
+        if(S.rate>0){
+          ctx.save();
+          ctx.fillStyle='#ffd400';
+          ctx.font=`900 ${Math.round(clamp((bb.x1-bb.x0)*0.2,15,26))}px "Noto Sans JP",sans-serif`;
+          ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=6;
+          ctx.fillText('接近 +'+S.rate+'/秒', (bb.x0+bb.x1)/2, Math.max(20, bb.y0-16));
+          ctx.restore();
+        }
       }
       // تلميح غياب الجسم (سطران منفصلان لتفادي خلط الاتجاهات)
-      if(S.input==='camera' && !personVisible){
+      if(!bb){
         ctx.fillStyle='rgba(0,0,0,.65)';
         roundRect(W/2-160, H*0.16, 320, 78, 14); ctx.fill();
         ctx.textAlign='center'; ctx.textBaseline='middle';
@@ -534,12 +595,37 @@ function draw(personVisible, ts){
         ctx.fillStyle='#29e7ff'; ctx.font='700 15px "Noto Sans JP",sans-serif';
         ctx.fillText('أظهر جسمك للكاميرا', W/2, H*0.16+55);
       }
+    }else{
+      // وضع اللمس: مؤشر أسفله المتحرك
+      const px=S.playerX*W, py=PLAYER_Y*H, r=playerR();
+      if(!blink){
+        ctx.save();
+        ctx.shadowColor='#29e7ff'; ctx.shadowBlur=26;
+        ctx.strokeStyle='#29e7ff'; ctx.lineWidth=5;
+        ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.stroke();
+        ctx.shadowBlur=0;
+        ctx.fillStyle='rgba(41,231,255,.14)';
+        ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.fill();
+        ctx.font=`${r*1.5}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+        const lean=clamp((S.targetX-S.playerX)*3,-1,1);
+        ctx.translate(px,py); ctx.rotate(lean*0.25);
+        ctx.fillText('🏃',0,r*0.08);
+        ctx.restore();
+        if(S.rate>0){
+          ctx.save();
+          ctx.fillStyle='#ffd400'; ctx.font=`900 ${Math.round(r*0.6)}px "Noto Sans JP",sans-serif`;
+          ctx.textAlign='center'; ctx.textBaseline='middle';
+          ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=6;
+          ctx.fillText('接近 +'+S.rate+'/秒', px, py-r*1.9);
+          ctx.restore();
+        }
+      }
     }
   }
 }
-// مربع واحد: باهت منقّط في طور التحذير، متوهّج نابض في طور الخطر
+// مربع واحد: باهت منقّط في التحذير، متوهّج نابض في الخطر — بموقعه العشوائي (nx,ny)
 function drawSquare(s, sq, t){
-  const px=s.x*W, py=PLAYER_Y*H;
+  const px=s.nx*W, py=s.ny*H;
   ctx.save();
   ctx.translate(px,py);
   if(S.cycle==='warn'){
@@ -582,23 +668,38 @@ document.getElementById('retryBtn').addEventListener('click', ()=>{ audio(); sta
 document.getElementById('homeBtn').addEventListener('click', ()=>{
   overScr.classList.add('hidden'); hud.classList.remove('on'); phaseEl.classList.remove('on'); badge.classList.remove('on');
   titleScr.classList.remove('hidden'); S.mode='idle'; S.input='none';
+  S.bodyVideo=null; S.bodyBoxScreen=null;
   if(cam.srcObject){ cam.srcObject.getTracks().forEach(t=>t.stop()); cam.srcObject=null; }
   cam.classList.remove('on'); dim.classList.remove('on');
-  draw(true);
+  draw();
 });
 
 /* ================= واجهة الاختبار (للتحقق الآلي) ================= */
 window.__dodge={
   get state(){ return {mode:S.mode, input:S.input, score:S.score, chances:S.chances,
     cycle:S.cycle, cycleT:+S.cycleT.toFixed(2), rate:S.rate,
-    squareXs:S.squares.map(s=>+s.x.toFixed(3)), playerX:+S.playerX.toFixed(3), best:S.best}; },
+    squarePts:S.squares.map(s=>({nx:+s.nx.toFixed(3), ny:+s.ny.toFixed(3)})),
+    playerX:+S.playerX.toFixed(3),
+    bodyVideo:S.bodyVideo?S.bodyVideo.map(v=>+v.toFixed(3)):null,
+    bodyBox:S.bodyBoxScreen?{x0:Math.round(S.bodyBoxScreen.x0),y0:Math.round(S.bodyBoxScreen.y0),x1:Math.round(S.bodyBoxScreen.x1),y1:Math.round(S.bodyBoxScreen.y1)}:null,
+    dims:{W,H}, best:S.best}; },
   start: ()=>startGame(),
   setPlayer:(v)=>{ S.targetX=clamp(v,0.06,0.94); S.playerX=S.targetX; },
+  setBodyVideo:(x0,x1,y0,y1)=>{ S.bodyVideo=[x0,x1,y0,y1]; computeBodyScreen(); },
+  spawnZone:(nx,ny)=>{ S.squares.push({nx:clamp(nx,0.05,0.95), ny:clamp(ny,0.05,0.95), pulse:0}); },
   forceDanger:()=>{ setCycle('danger'); },
-  hitNow:()=>{ if(S.cycle!=='danger') setCycle('danger'); S.squares=[{x:S.playerX, pulse:0}]; S.invulnUntil=0; },
+  hitBody:()=>{ const bb=S.bodyBoxScreen; if(!bb) return 'no-body';
+    setCycle('danger'); S.invulnUntil=0;
+    S.squares=[{nx:((bb.x0+bb.x1)/2)/W, ny:((bb.y0+bb.y1)/2)/H, pulse:0}];
+    return 'ok'; },
+  forceTouch:()=>{ S.input='touch'; },
+  hitNow:()=>{ if(S.cycle!=='danger') setCycle('danger'); S.invulnUntil=0;
+    if(S.input==='camera'){ const bb=S.bodyBoxScreen;
+      if(bb) S.squares=[{nx:((bb.x0+bb.x1)/2)/W, ny:((bb.y0+bb.y1)/2)/H, pulse:0}];
+    }else S.squares=[{nx:S.playerX, ny:PLAYER_Y, pulse:0}]; },
   skipCountdown:()=>{ if(S.mode==='countdown'){ S.mode='play'; S.lastTs=performance.now(); requestAnimationFrame(loop);} }
 };
-draw(true);
+draw();
 </script>
 </body>
 </html>
