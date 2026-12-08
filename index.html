@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>回避せよ!! — DODGE the X</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --yellow:#ffd400; --red:#ff2d55; --cyan:#29e7ff; --blue:#1b0e6e; --ink:#12063f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#0a0430;font-family:'Noto Sans JP',sans-serif;
+    -webkit-user-select:none;user-select:none;touch-action:none}
+  #stage{position:fixed;inset:0;overflow:hidden}
+  #stage.shake{animation:shake .45s linear}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0)}
+    20%{transform:translate(-14px,8px)} 40%{transform:translate(12px,-10px)}
+    60%{transform:translate(-10px,-6px)} 80%{transform:translate(8px,8px)}
+  }
+
+  /* خلفية العرض التلفزيوني الياباني: خطوط سرعة دوّارة */
+  #bg{position:absolute;inset:-60%;pointer-events:none;
+    background:repeating-conic-gradient(from 0deg at 50% 50%,
+      rgba(255,255,255,.16) 0deg 4deg, rgba(255,255,255,0) 4deg 14deg);
+    animation:spin 24s linear infinite;opacity:.7}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #vignette{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%, rgba(27,14,110,.15) 0%, rgba(10,4,48,.82) 78%)}
+
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+    transform:scaleX(-1);filter:saturate(1.15) contrast(1.05);display:none}
+  #cam.on{display:block}
+  #dim{position:absolute;inset:0;background:rgba(12,5,50,.52);pointer-events:none;display:none}
+  #dim.on{display:block}
+
+  #game{position:absolute;inset:0;width:100%;height:100%}
+
+  /* ====== HUD ====== */
+  #hud{position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;
+    display:none;justify-content:space-between;align-items:flex-start;padding:0 14px;pointer-events:none}
+  #hud.on{display:flex}
+  .hudbox{background:var(--yellow);color:var(--ink);font-weight:900;border:4px solid var(--ink);
+    border-radius:14px;padding:8px 16px;transform:skewX(-8deg);
+    box-shadow:0 6px 0 rgba(0,0,0,.45);font-size:clamp(18px,5vw,30px)}
+  .hudbox small{display:block;font-size:.45em;letter-spacing:.2em;opacity:.75}
+  #lives{background:#fff;color:var(--red);font-size:clamp(20px,5.5vw,32px);letter-spacing:2px}
+  #modebadge{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;
+    transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-weight:700;
+    font-size:13px;padding:6px 14px;border-radius:20px;display:none;border:1px solid rgba(255,255,255,.35)}
+  #modebadge.on{display:block}
+
+  /* ====== البانر الكبير ====== */
+  #banner{position:absolute;top:34%;left:0;right:0;text-align:center;pointer-events:none;
+    font-weight:900;color:#fff;font-size:clamp(44px,13vw,110px);line-height:1.05;
+    text-shadow:0 0 24px rgba(41,231,255,.8), 4px 4px 0 var(--ink), -4px -4px 0 var(--ink), 4px -4px 0 var(--ink), -4px 4px 0 var(--ink);
+    opacity:0}
+  #banner.pop{animation:pop .8s ease-out}
+  #banner.count{font-size:clamp(90px,30vw,240px);color:var(--yellow);
+    text-shadow:0 0 40px rgba(255,212,0,.9), 6px 6px 0 var(--red), -6px -6px 0 var(--red), 6px -6px 0 var(--red), -6px 6px 0 var(--red)}
+  @keyframes pop{
+    0%{opacity:0;transform:scale(2.4)}
+    18%{opacity:1;transform:scale(1)}
+    75%{opacity:1;transform:scale(1)}
+    100%{opacity:0;transform:scale(.85)}
+  }
+  #banner .sub{display:block;font-size:.32em;color:var(--cyan);letter-spacing:.15em;margin-top:6px;
+    text-shadow:2px 2px 0 var(--ink)}
+
+  #flash{position:absolute;inset:0;background:var(--red);opacity:0;pointer-events:none}
+  #flash.on{animation:flash .4s ease-out}
+  @keyframes flash{0%{opacity:.65}100%{opacity:0}}
+
+  /* ====== الشاشات ====== */
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:18px;padding:24px;text-align:center;
+    background:linear-gradient(160deg,#1b0e6e 0%,#0a0430 60%,#2a0a4e 100%)}
+  .screen.hidden{display:none}
+  .title{font-weight:900;color:var(--yellow);font-size:clamp(52px,15vw,120px);line-height:1;
+    transform:rotate(-4deg);
+    text-shadow:5px 5px 0 var(--red), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 0 0 46px rgba(255,212,0,.55)}
+  .title-en{color:#fff;font-weight:900;font-size:clamp(20px,6vw,40px);letter-spacing:.08em;
+    text-shadow:3px 3px 0 var(--ink)}
+  .rules{color:#cfd6ff;font-weight:700;font-size:clamp(14px,4vw,18px);line-height:1.9;max-width:520px}
+  .rules b{color:var(--cyan)}
+  .btn{pointer-events:auto;cursor:pointer;border:4px solid var(--ink);border-radius:999px;
+    background:var(--yellow);color:var(--ink);font-family:inherit;font-weight:900;
+    font-size:clamp(22px,6.5vw,34px);padding:16px 44px;transform:skewX(-6deg);
+    box-shadow:0 8px 0 #b98d00, 0 14px 24px rgba(0,0,0,.5);transition:transform .08s}
+  .btn:active{transform:skewX(-6deg) translateY(6px);box-shadow:0 2px 0 #b98d00}
+  .btn.ghost{background:#fff;box-shadow:0 8px 0 #9aa0c0, 0 14px 24px rgba(0,0,0,.5)}
+  .note{color:#8f97d6;font-size:12px;font-weight:700;max-width:440px;line-height:1.7}
+  .scoreline{font-weight:900;color:#fff;font-size:clamp(26px,8vw,54px);
+    text-shadow:3px 3px 0 var(--ink)}
+  .scoreline .big{color:var(--yellow);font-size:1.5em}
+  #best{color:var(--cyan);font-weight:900;font-size:clamp(15px,4.5vw,22px)}
+  .stars{position:absolute;inset:0;pointer-events:none;
+    background:repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,.10) 0deg 5deg, transparent 5deg 16deg);
+    animation:spin 30s linear infinite}
+  #loading{display:none;flex-direction:column;align-items:center;gap:16px}
+  #loading.on{display:flex}
+  .spinner{width:54px;height:54px;border-radius:50%;border:6px solid rgba(255,255,255,.2);
+    border-top-color:var(--yellow);animation:rot 1s linear infinite}
+  @keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <video id="cam" playsinline autoplay muted></video>
+  <div id="dim"></div>
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+
+  <div id="hud">
+    <div class="hudbox"><small>スコア SCORE</small><span id="score">0</span></div>
+    <div class="hudbox" id="lives">❤️❤️❤️</div>
+  </div>
+  <div id="banner"></div>
+  <div id="flash"></div>
+  <div id="modebadge"></div>
+
+  <!-- شاشة البداية -->
+  <div class="screen" id="titleScreen">
+    <div class="stars"></div>
+    <div class="title">回避せよ!!</div>
+    <div class="title-en">DODGE the X 🔴</div>
+    <div class="rules">
+      الكاميرا تتعرّف على جسمك 📷<br>
+      حرّك جسمك يميناً ويساراً لتتجنّب مربعات الـ<b>X</b> الحمراء!<br>
+      كل مربّع تتجاوزه = <b>+1</b> نقطة، وثلاث قلوب ❤️
+    </div>
+    <button class="btn" id="startBtn">スタート ▸ ابدأ</button>
+    <div class="note">🔒 الفيديو يُعالَج على جهازك فقط ولا يُرسل لأي خادم.<br>إذا لم تُمنح الكاميرا، العب باللمس أو الأسهم.</div>
+  </div>
+
+  <!-- شاشة التحميل -->
+  <div class="screen hidden" id="loadScreen">
+    <div id="loading" class="on">
+      <div class="spinner"></div>
+      <div class="title-en">読み込み中… جارٍ تحميل المُتعرِّف</div>
+      <div class="note" id="loadNote">نطلب إذن الكاميرا ثم حمّل نموذج التعرف على الجسم</div>
+    </div>
+  </div>
+
+  <!-- شاشة النهاية -->
+  <div class="screen hidden" id="overScreen">
+    <div class="stars"></div>
+    <div class="title" style="font-size:clamp(40px,11vw,90px)">ゲームオーバー!</div>
+    <div class="scoreline">スコア <span class="big" id="finalScore">0</span></div>
+    <div id="best"></div>
+    <button class="btn" id="retryBtn">もう一度 ▸ مرة أخرى</button>
+    <button class="btn ghost" id="homeBtn">タイトル ▸ القائمة</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= الإعدادات العامة ================= */
+const CDN_JS  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+const CDN_WASM= 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const MODEL   = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+const stage   = document.getElementById('stage');
+const cam     = document.getElementById('cam');
+const dim     = document.getElementById('dim');
+const cvs     = document.getElementById('game');
+const ctx     = cvs.getContext('2d');
+const hud     = document.getElementById('hud');
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const banner  = document.getElementById('banner');
+const flashEl = document.getElementById('flash');
+const badge   = document.getElementById('modebadge');
+const titleScr= document.getElementById('titleScreen');
+const loadScr = document.getElementById('loadScreen');
+const overScr = document.getElementById('overScreen');
+const loadNote= document.getElementById('loadNote');
+
+let W=0, H=0, DPR=1;
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width = W*DPR; cvs.height = H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ================= الصوت (WebAudio) ================= */
+let AC=null;
+function audio(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(AC&&AC.state==='suspended') AC.resume(); return AC; }
+function beep(freq, dur, type='square', gain=0.08, when=0){
+  const ac=audio(); if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(gain, ac.currentTime+when);
+  g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime+when+dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(ac.currentTime+when); o.stop(ac.currentTime+when+dur+0.05);
+}
+const sfx = {
+  tick: ()=>beep(660,.12,'square',.09),
+  go:   ()=>{beep(990,.3,'square',.1); beep(1320,.3,'square',.06,.05);},
+  hit:  ()=>{beep(140,.3,'sawtooth',.14); beep(90,.35,'square',.1,.02);},
+  dodge:()=>beep(1500,.04,'sine',.03),
+  bonus:()=>{[880,1108,1318,1760].forEach((f,i)=>beep(f,.12,'square',.07,i*.07));},
+  over: ()=>{[660,520,392,262].forEach((f,i)=>beep(f,.25,'sawtooth',.09,i*.18));}
+};
+
+/* ================= حالة اللعبة ================= */
+const S = {
+  mode:'idle',            // idle | loading | countdown | play | over
+  input:'none',           // camera | touch | none
+  score:0, lives:3, streak:0, elapsed:0,
+  playerX:0.5, targetX:0.5, invulnUntil:0,
+  squares:[], particles:[],
+  nextSpawn:0, spawnGap:0.85, lastTs:0,
+  pose:null, landmarker:null, lastVideoTime:-1, lastPoseAt:0,
+  best: parseInt(localStorage.getItem('dodgeXBest')||'0',10)
+};
+
+function sqSize(){ return Math.max(44, Math.min(92, Math.min(W,H)*0.115)); }
+function playerR(){ return Math.max(30, Math.min(W,H)*0.06); }
+const PLAYER_Y = 0.84;
+
+/* ================= الكاميرا + MediaPipe ================= */
+async function initCameraAndPose(){
+  loadNote.textContent='نطلب إذن الكاميرا…';
+  let stream=null;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false
+    });
+    cam.srcObject=stream;
+    await cam.play();
+    cam.classList.add('on'); dim.classList.add('on');
+    S.input='camera';
+  }catch(err){
+    console.warn('camera failed:', err && err.name);
+    S.input='touch';
+  }
+  if(S.input==='camera'){
+    loadNote.textContent='جارٍ تحميل نموذج التعرف على الجسم (مرة واحدة)…';
+    try{
+      const mp = await import(CDN_JS);
+      const fileset = await mp.FilesetResolver.forVisionTasks(CDN_WASM);
+      S.landmarker = await mp.PoseLandmarker.createFromOptions(fileset, {
+        baseOptions:{ modelAssetPath:MODEL, delegate:'GPU' },
+        runningMode:'VIDEO', numPoses:1
+      });
+      badge.textContent='📷 وضع الكاميرا — حرّك جسمك';
+    }catch(err){
+      console.warn('pose model failed:', err);
+      S.input='touch';
+      badge.textContent='👆 وضع اللمس — اسحب لتتحرك';
+    }
+  }else{
+    badge.textContent='👆 وضع اللمس — اسحب أو استخدم الأسهم';
+  }
+  badge.classList.add('on');
+}
+
+function detectPose(now){
+  if(!S.landmarker || cam.readyState<2) return;
+  if(cam.currentTime===S.lastVideoTime) return;
+  S.lastVideoTime=cam.currentTime;
+  let res;
+  try{ res=S.landmarker.detectForVideo(cam, now); }catch(e){ return; }
+  const lm = res && res.landmarks && res.landmarks[0];
+  if(!lm) return;
+  const vis = i => lm[i] && (lm[i].visibility===undefined || lm[i].visibility>0.5);
+  let x=null;
+  if(vis(23)&&vis(24)) x=(lm[23].x+lm[24].x)/2;       // الوركين
+  else if(vis(11)&&vis(12)) x=(lm[11].x+lm[12].x)/2;   // الكتفين
+  else if(vis(0)) x=lm[0].x;                           // الأنف
+  if(x===null) return;
+  S.pose = 1 - x; // انعكاس المرآة (الفيديو معكوس عرضياً)
+  S.lastPoseAt = now;
+}
+
+/* ================= المدخلات البديلة (لمس/لوحة مفاتيح) ================= */
+let pointerDown=false;
+stage.addEventListener('pointerdown', e=>{
+  if(S.input!=='touch' && S.input!=='none') return;
+  pointerDown=true; setTargetFromX(e.clientX);
+});
+stage.addEventListener('pointermove', e=>{ if(pointerDown) setTargetFromX(e.clientX); });
+window.addEventListener('pointerup', ()=>pointerDown=false);
+function setTargetFromX(cx){
+  if(S.mode!=='play'&&S.mode!=='countdown') return;
+  S.targetX = clamp(cx/W, 0.06, 0.94);
+}
+const keys={};
+window.addEventListener('keydown', e=>{ keys[e.key]=true; });
+window.addEventListener('keyup',   e=>{ keys[e.key]=false; });
+function keyboardStep(dt){
+  if(S.input!=='touch') return;
+  const sp=1.4*dt;
+  if(keys['ArrowLeft']||keys['a']) S.targetX=clamp(S.targetX-sp,0.06,0.94);
+  if(keys['ArrowRight']||keys['d']) S.targetX=clamp(S.targetX+sp,0.06,0.94);
+}
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+
+/* ================= توليد المربعات ================= */
+function spawnSquare(x, vy){
+  S.squares.push({
+    x: clamp(x,0.06,0.94),
+    y: -sqSize(),
+    vy: vy!==undefined ? vy : (0.42+S.elapsed*0.011)*H,
+    rot:(Math.random()-0.5)*0.5, rv:(Math.random()-0.5)*1.6,
+    wob:Math.random()*6.28
+  });
+}
+function maybeSpawn(dt){
+  S.nextSpawn-=dt;
+  if(S.nextSpawn>0) return;
+  S.spawnGap=Math.max(0.34, 0.85 - S.elapsed*0.010);
+  S.nextSpawn=S.spawnGap*(0.75+Math.random()*0.5);
+  const r=Math.random();
+  let x;
+  if(r<0.35) x=S.playerX+(Math.random()-0.5)*0.5;      // قرب اللاعب للتحدي
+  else       x=0.06+Math.random()*0.88;
+  spawnSquare(x);
+}
+
+/* ================= تأثيرات ================= */
+function popBanner(text, sub, count){
+  banner.innerHTML = text + (sub?`<span class="sub">${sub}</span>`:'');
+  banner.className = count ? 'count pop' : 'pop';
+  void banner.offsetWidth; // إعادة تشغيل الأنيميشن
+}
+function doFlash(){ flashEl.classList.remove('on'); void flashEl.offsetWidth; flashEl.classList.add('on'); }
+function doShake(){ stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+function boom(x,y,color,n){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*6.28, sp=120+Math.random()*380;
+    S.particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-120,life:.7,t:0,
+      r:2+Math.random()*4,c:Math.random()<.5?color:'#fff'});
+  }
+}
+const PRAISE=['ナイス!','すごい!!','ヤバい!!','神対応!!','回避の極み!'];
+
+/* ================= دورة اللعب ================= */
+function resetRun(){
+  S.score=0; S.lives=3; S.streak=0; S.elapsed=0;
+  S.squares=[]; S.particles=[]; S.nextSpawn=0.6; S.spawnGap=0.85;
+  S.playerX=0.5; S.targetX=0.5; S.invulnUntil=0;
+  scoreEl.textContent='0'; renderLives();
+}
+function renderLives(){
+  livesEl.textContent='❤️'.repeat(S.lives)+'🖤'.repeat(Math.max(0,3-S.lives));
+}
+async function startGame(){
+  audio();
+  titleScr.classList.add('hidden'); overScr.classList.add('hidden');
+  if(S.input==='none'){
+    S.mode='loading';
+    loadScr.classList.remove('hidden');
+    await initCameraAndPose();
+    loadScr.classList.add('hidden');
+  }
+  resetRun();
+  countdown();
+}
+function countdown(){
+  S.mode='countdown';
+  hud.classList.add('on');
+  const seq=[['3','さん'],['2','に'],['1','いち'],['GO!','スタート!']];
+  let i=0;
+  const step=()=>{
+    if(i>=seq.length){ S.mode='play'; S.lastTs=performance.now(); requestAnimationFrame(loop); return; }
+    popBanner(seq[i][0], seq[i][1], true);
+    i<3 ? sfx.tick() : sfx.go();
+    i++;
+    setTimeout(step, i===4?650:800);
+  };
+  step();
+}
+function gameOver(){
+  S.mode='over'; sfx.over();
+  if(S.score>S.best){ S.best=S.score; localStorage.setItem('dodgeXBest',String(S.best)); }
+  document.getElementById('finalScore').textContent=S.score;
+  document.getElementById('best').textContent='🏆最高: '+S.best;
+  setTimeout(()=>{ hud.classList.remove('on'); overScr.classList.remove('hidden'); }, 700);
+}
+
+function loop(ts){
+  const dt=Math.min(0.05,(ts-(S.lastTs||ts))/1000);
+  S.lastTs=ts;
+  const poseFresh = (ts-S.lastPoseAt)<2500;
+  if(S.mode==='play'||S.mode==='countdown'){
+    detectPose(ts);
+    if(S.input==='camera'&&poseFresh&&S.pose!==null) S.targetX=clamp(S.pose,0.06,0.94);
+    keyboardStep(dt);
+    S.playerX += (S.targetX-S.playerX)*Math.min(1, dt*10);
+  }
+  if(S.mode==='play'){
+    S.elapsed+=dt;
+    maybeSpawn(dt);
+    updateSquares(dt, ts);
+    updateParticles(dt);
+  }
+  draw(poseFresh);
+  if(S.mode==='play'||S.mode==='countdown') requestAnimationFrame(loop);
+}
+
+function updateSquares(dt, ts){
+  const sq=sqSize(), r=playerR(), py=PLAYER_Y*H;
+  for(let i=S.squares.length-1;i>=0;i--){
+    const s=S.squares[i];
+    s.y+=s.vy*dt; s.rot+=s.rv*dt; s.wob+=dt*6;
+    // تصادم
+    if(ts>S.invulnUntil && s.y>py-r*1.3 && s.y<py+sq*0.6 &&
+       Math.abs(s.x*W - S.playerX*W) < r+sq*0.42){
+      S.squares.splice(i,1);
+      S.lives--; S.streak=0; renderLives();
+      sfx.hit(); doFlash(); doShake();
+      boom(s.x*W, py, '#ff2d55', 26);
+      popBanner('アウト!','Hit!');
+      S.invulnUntil=ts+1100;
+      if(S.lives<=0){ gameOver(); return; }
+      continue;
+    }
+    // تجاوز
+    if(s.y-sq/2>H){
+      S.squares.splice(i,1);
+      S.score++; S.streak++; scoreEl.textContent=S.score;
+      sfx.dodge();
+      if(S.streak%10===0){ sfx.bonus(); popBanner(PRAISE[Math.floor(Math.random()*PRAISE.length)],'COMBO +10'); boom(S.playerX*W, PLAYER_Y*H-40, '#29e7ff', 18); }
+    }
+  }
+}
+function updateParticles(dt){
+  for(let i=S.particles.length-1;i>=0;i--){
+    const p=S.particles[i];
+    p.t+=dt; if(p.t>p.life){ S.particles.splice(i,1); continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=900*dt;
+  }
+}
+
+/* ================= الرسم ================= */
+function draw(personVisible){
+  ctx.clearRect(0,0,W,H);
+  // المربعات
+  const sq=sqSize();
+  for(const s of S.squares){
+    ctx.save();
+    ctx.translate(s.x*W + Math.sin(s.wob)*6, s.y);
+    ctx.rotate(s.rot*0.3);
+    ctx.shadowColor='rgba(255,45,85,.7)'; ctx.shadowBlur=18;
+    ctx.fillStyle='#ff2d55';
+    roundRect(-sq/2,-sq/2,sq,sq,sq*0.22); ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle='#fff'; ctx.lineWidth=Math.max(4,sq*0.09); ctx.lineCap='round';
+    const k=sq*0.26;
+    ctx.beginPath();
+    ctx.moveTo(-k,-k); ctx.lineTo(k,k);
+    ctx.moveTo(k,-k); ctx.lineTo(-k,k);
+    ctx.stroke();
+    ctx.restore();
+  }
+  // جزيئات
+  for(const p of S.particles){
+    ctx.globalAlpha=1-p.t/p.life;
+    ctx.fillStyle=p.c;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,6.28); ctx.fill();
+    ctx.globalAlpha=1;
+  }
+  // اللاعب
+  if(S.mode==='play'||S.mode==='countdown'){
+    const px=S.playerX*W, py=PLAYER_Y*H, r=playerR();
+    const blink = performance.now()<S.invulnUntil && (Math.floor(performance.now()/120)%2===0);
+    if(!blink){
+      ctx.save();
+      // هالة نيون
+      ctx.shadowColor='#29e7ff'; ctx.shadowBlur=26;
+      ctx.strokeStyle='#29e7ff'; ctx.lineWidth=5;
+      ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(41,231,255,.14)';
+      ctx.beginPath(); ctx.arc(px,py,r*1.15,0,6.28); ctx.fill();
+      // شخصية
+      ctx.font=`${r*1.5}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+      const lean=clamp((S.targetX-S.playerX)*3,-1,1);
+      ctx.translate(px,py); ctx.rotate(lean*0.25);
+      ctx.fillText('🏃',0,r*0.08);
+      ctx.restore();
+      // تلميح غياب الجسم
+      if(S.input==='camera' && !personVisible){
+        ctx.fillStyle='rgba(0,0,0,.6)';
+        roundRect(W/2-190, H*0.12, 380, 54, 14); ctx.fill();
+        ctx.fillStyle='#fff'; ctx.font='700 17px "Noto Sans JP",sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('上半身を映してください — أظهر جسمك للكاميرا', W/2, H*0.12+27);
+      }
+    }
+  }
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* ================= أزرار ================= */
+document.getElementById('startBtn').addEventListener('click', ()=>{ audio(); startGame(); });
+document.getElementById('retryBtn').addEventListener('click', ()=>{ audio(); startGame(); });
+document.getElementById('homeBtn').addEventListener('click', ()=>{
+  overScr.classList.add('hidden'); hud.classList.remove('on'); badge.classList.remove('on');
+  titleScr.classList.remove('hidden'); S.mode='idle'; S.input='none';
+  if(cam.srcObject){ cam.srcObject.getTracks().forEach(t=>t.stop()); cam.srcObject=null; }
+  cam.classList.remove('on'); dim.classList.remove('on');
+  draw(true);
+});
+
+/* ================= واجهة الاختبار (للتحقق الآلي) ================= */
+window.__dodge={
+  get state(){ return {mode:S.mode, input:S.input, score:S.score, lives:S.lives,
+    squares:S.squares.length, playerX:S.playerX, best:S.best}; },
+  start: ()=>startGame(),
+  setPlayer:(v)=>{ S.targetX=clamp(v,0.06,0.94); S.playerX=S.targetX; },
+  spawnAt:(x)=>spawnSquare(x),
+  forceHit:()=>{ spawnSquare(S.playerX, Math.max(600, H*0.9)); },
+  skipCountdown:()=>{ if(S.mode==='countdown'){ S.mode='play'; S.lastTs=performance.now(); requestAnimationFrame(loop);} }
+};
+draw(true);
+</script>
+</body>
+</html>
