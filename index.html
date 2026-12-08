@@ -29,15 +29,15 @@
       rgba(255,255,255,.16) 0deg 4deg, rgba(255,255,255,0) 4deg 14deg);
     animation:spin 24s linear infinite;opacity:.7}
   @keyframes spin{to{transform:rotate(360deg)}}
-  /* فينييت خفيف: يغمّق الأطراف فقط دون حجب صورة الكاميرا */
+  /* فينييت محايد خفيف عند الأطراف فقط — بلا ألوان بنفسجية/زرقاء */
   #vignette{position:absolute;inset:0;pointer-events:none;
-    background:radial-gradient(ellipse at 50% 42%, rgba(27,14,110,.06) 0%, rgba(10,4,48,.55) 82%)}
+    background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 0%, rgba(0,0,0,.38) 85%)}
 
   #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-    transform:scaleX(-1);filter:saturate(1.12) contrast(1.04);display:none}
+    transform:scaleX(-1);display:none}
   #cam.on{display:block}
-  /* تعتيم خفيف لتحسين قراءة عناصر اللعبة فوق البث */
-  #dim{position:absolute;inset:0;background:rgba(12,5,50,.26);pointer-events:none;display:none}
+  /* تعتيم محايد شبه معدوم: البث يبقى صافيًا بلا أي صبغة زرقاء */
+  #dim{position:absolute;inset:0;background:rgba(0,0,0,.10);pointer-events:none;display:none}
   #dim.on{display:block}
 
   #game{position:absolute;inset:0;width:100%;height:100%}
@@ -147,11 +147,11 @@
       <div class="title">回避せよ!!</div>
       <div class="title-en">DODGE the X 🔴</div>
       <div class="rules">
-        الكاميرا تتعرّف على جسمك — المستطيل السماوي المنقّط يوضّح مكانك على الشاشة 📷<br>
+        الكاميرا تتعرّف على جسمك وترسم هيكله فوق البث بخطوط سماوية 📷<br>
         3 مربعات X تظهر <b>عشوائيًا في كامل مشهد الكاميرا</b>: باهتة 3 ثوانٍ — العبور عليها <b>آمن</b> ✅<br>
-        ثم متوهّجة أحمر 3 ثوانٍ ⚠️ — أي مربّع يتقاطع مع مستطيل جسمك يخسّرك <b>فرصة و5 نقاط</b><br>
+        ثم متوهّجة أحمر 3 ثوانٍ ⚠️ — أي مربّع يتقاطع مع جسمك يخسّرك <b>فرصة و5 نقاط</b><br>
         قارب المربعات المتوهّجة بجسمك دون لمسها لتكسب نقاط اقتراب <b>+1/+2/+3</b> 🔥<br>
-        لديك 5 فرص ❤️ — اللعبة تتكيّف مع الطولي والعرضي
+        لديك 5 فرص ❤️ — موسيقى متواصلة وتكيّف مع الطولي والعرضي
       </div>
       <button class="btn" id="startBtn">スタート</button>
       <div class="btnsub">▸ ابدأ</div>
@@ -190,7 +190,7 @@
 /* ================= الإعدادات العامة ================= */
 const CDN_JS  = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
 const CDN_WASM= 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
-const MODEL   = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+const MODEL   = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
 
 const WARN_T=3, DANGER_T=3, TOUCH_PENALTY=5;   // ثواني الطور + عقوبة اللمس
 const PLAYER_Y=0.84;                            // خط اللاعب في وضع اللمس
@@ -247,6 +247,87 @@ const sfx = {
   over: ()=>{[660,520,392,262].forEach((f,i)=>beep(f,.25,'sawtooth',.09,i*.18));}
 };
 
+/* ================= الموسيقى: لوب متواصل بأسلوب برامج العرض اليابانية ================= */
+const Music = {
+  playing:false, timer:null, nextTime:0, step:0, bpm:126, gain:null, noiseBuf:null,
+  // تتابع الأوتار: C - G - Am - F
+  chords:[
+    {bass:36, arp:[60,64,67,72]},
+    {bass:43, arp:[55,59,62,67]},
+    {bass:45, arp:[57,60,64,69]},
+    {bass:41, arp:[53,57,60,65]}
+  ],
+  f(m){ return 440*Math.pow(2,(m-69)/12); },
+  start(){
+    if(this.playing) return;   // لو شغّالة ما تعاد تشغيلها
+    const ac=audio(); if(!ac) return;
+    this.playing=true; this.step=0; this.nextTime=ac.currentTime+0.08;
+    if(!this.gain){ this.gain=ac.createGain(); this.gain.gain.value=0.5; this.gain.connect(ac.destination); }
+    if(!this.noiseBuf){
+      const len=Math.floor(ac.sampleRate*0.3);
+      this.noiseBuf=ac.createBuffer(1,len,ac.sampleRate);
+      const d=this.noiseBuf.getChannelData(0);
+      for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    }
+    this.timer=setInterval(()=>this.schedule(),25);
+  },
+  stop(){ this.playing=false; if(this.timer){ clearInterval(this.timer); this.timer=null; } },
+  schedule(){
+    const ac=audio(); if(!ac||!this.playing) return;
+    const spb=60/this.bpm/4;   // طول 16-note واحدة
+    while(this.nextTime < ac.currentTime+0.15){
+      this.playStep(this.step, this.nextTime, ac);
+      this.nextTime+=spb; this.step=(this.step+1)%64;
+    }
+  },
+  playStep(step, t, ac){
+    const bar=Math.floor(step/16), s16=step%16, ch=this.chords[bar];
+    // إيقاع: كيك + هاي-هات + كلاب
+    if(s16%4===0) this.kick(t);
+    if(s16%4===2) this.noiseHit(t,7500,'highpass',0.045,0.04);
+    if(s16===4||s16===12) this.noiseHit(t,1300,'bandpass',0.11,0.09);
+    // باص على 8-notes
+    if(s16%2===0){
+      const m=(bar===3&&s16===14)?ch.bass+12:ch.bass;
+      this.tone(t,this.f(m),'square',0.10,0.10);
+    }
+    // ليد أربيجيو على 16-notes
+    this.tone(t,this.f(ch.arp[s16%4]),'square',0.055,0.11);
+    // لمعة أوكتاف أعلى في المازورات الفردية
+    if(bar%2===1&&s16%4===0) this.tone(t,this.f(ch.arp[s16%4]+12),'triangle',0.04,0.14);
+  },
+  tone(t,freq,type,gain,dur){
+    const ac=audio(); if(!ac) return;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(gain,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(this.gain||ac.destination);
+    o.start(t); o.stop(t+dur+0.02);
+  },
+  kick(t){
+    const ac=audio(); if(!ac) return;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.type='sine';
+    o.frequency.setValueAtTime(150,t);
+    o.frequency.exponentialRampToValueAtTime(45,t+0.11);
+    g.gain.setValueAtTime(0.28,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.13);
+    o.connect(g); g.connect(this.gain||ac.destination);
+    o.start(t); o.stop(t+0.15);
+  },
+  noiseHit(t,freq,type,gain,dur){
+    const ac=audio(); if(!ac||!this.noiseBuf) return;
+    const src=ac.createBufferSource(); src.buffer=this.noiseBuf;
+    const flt=ac.createBiquadFilter(); flt.type=type; flt.frequency.value=freq;
+    const g=ac.createGain();
+    g.gain.setValueAtTime(gain,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(flt); flt.connect(g); g.connect(this.gain||ac.destination);
+    src.start(t); src.stop(t+dur+0.02);
+  }
+};
+
 /* ================= حالة اللعبة ================= */
 const S = {
   mode:'idle',            // idle | loading | countdown | play | over
@@ -256,6 +337,7 @@ const S = {
   squares:[], particles:[],
   cycle:'warn', cycleT:WARN_T, lastTs:0,
   landmarker:null, lastVideoTime:-1, bodyPinned:false,
+  poseLm:null,            // نقاط الهيكل المنعّمة (إحداثيات الفيديو)
   bodyVideo:null,         // صندوق الجسم بإحداثيات الفيديو (0..1)
   bodyBoxScreen:null,     // نفس الصندوق بإحداثيات الشاشة
   best: parseInt(localStorage.getItem('dodgeXBest')||'0',10)
@@ -302,7 +384,7 @@ async function initCameraAndPose(){
   badge.classList.add('on');
 }
 
-/* كشف الجسم: صندوق محيطي للنقاط الظاهرة (إحداثيات الفيديو) */
+/* كشف الجسم: هيكل مرسوم + صندوق تصادم، مع تنعيم بين الإطارات لدقة أعلى */
 function detectPose(now){
   if(S.bodyPinned) return;   // اختبار: جسم صناعي مثبّت
   if(!S.landmarker || cam.readyState<2) return;
@@ -311,15 +393,24 @@ function detectPose(now){
   let res;
   try{ res=S.landmarker.detectForVideo(cam, now); }catch(e){ return; }
   const lm = res && res.landmarks && res.landmarks[0];
-  if(!lm){ S.bodyVideo=null; return; }
-  const pts=[];
-  for(let i=0;i<lm.length;i++){
+  if(!lm || lm.length<33){ S.poseLm=null; S.bodyVideo=null; return; }
+  // تنعيم أُسّي متحرك: يقلل الاهتزاز بين الإطارات ويجعل التتبع أثبت
+  const prev=S.poseLm;
+  const out=new Array(33);
+  for(let i=0;i<33;i++){
     const p=lm[i];
-    if(p && (p.visibility===undefined || p.visibility>0.5)) pts.push(p);
+    const v=(p.visibility!==undefined?p.visibility:1);
+    if(prev && prev[i] && v>0.35 && prev[i].v>0.35){
+      out[i]={x:prev[i].x+(p.x-prev[i].x)*0.55, y:prev[i].y+(p.y-prev[i].y)*0.55, v:v};
+    }else{
+      out[i]={x:p.x, y:p.y, v:v};
+    }
   }
-  if(pts.length<3){ S.bodyVideo=null; return; }
-  let x0=1,y0=1,x1=0,y1=0;
-  for(const p of pts){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
+  S.poseLm=out;
+  // صندوق التصادم من النقاط الظاهرة
+  let x0=1,y0=1,x1=0,y1=0,n=0;
+  for(const p of out){ if(p.v>0.5){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); n++; } }
+  if(n<3){ S.bodyVideo=null; return; }
   const ex=(x1-x0)*0.03, ey=(y1-y0)*0.03;   // توسيع طفيف
   S.bodyVideo=[Math.max(0,x0-ex), Math.min(1,x1+ex), Math.max(0,y0-ey), Math.min(1,y1+ey)];
 }
@@ -483,7 +574,7 @@ function resetRun(){
 }
 function renderChances(){ livesEl.textContent='❤️'.repeat(S.chances); }
 async function startGame(){
-  audio();
+  audio(); Music.start();   // الموسيقى تبدأ مع اللعبة وتكرر نفسها بلا توقف
   titleScr.classList.add('hidden'); overScr.classList.add('hidden');
   if(S.input==='none'){
     S.mode='loading';
@@ -568,26 +659,17 @@ function draw(ts){
   if(S.mode==='play'||S.mode==='countdown'){
     const blink = ts<S.invulnUntil && (Math.floor(ts/120)%2===0);
     if(S.input==='camera'){
-      // وضع الكاميرا: مستطيل سماوي منقّط حول جسمك المرصود
+      // وضع الكاميرا: هيكل الجسم مرسوم فوق البث مباشرة
       const bb=S.bodyBoxScreen;
-      if(bb && !blink){
+      if(!blink) drawSkeleton();
+      if(bb && S.rate>0){
         ctx.save();
-        ctx.strokeStyle='#29e7ff'; ctx.lineWidth=4; ctx.setLineDash([11,8]);
-        ctx.shadowColor='rgba(41,231,255,.9)'; ctx.shadowBlur=16;
-        roundRect(bb.x0,bb.y0,bb.x1-bb.x0,bb.y1-bb.y0,14); ctx.stroke();
-        ctx.setLineDash([]); ctx.shadowBlur=0;
-        ctx.fillStyle='rgba(41,231,255,.07)';
-        roundRect(bb.x0,bb.y0,bb.x1-bb.x0,bb.y1-bb.y0,14); ctx.fill();
+        ctx.fillStyle='#ffd400';
+        ctx.font=`900 ${Math.round(clamp((bb.x1-bb.x0)*0.2,15,26))}px "Noto Sans JP",sans-serif`;
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=6;
+        ctx.fillText('接近 +'+S.rate+'/秒', (bb.x0+bb.x1)/2, Math.max(20, bb.y0-16));
         ctx.restore();
-        if(S.rate>0){
-          ctx.save();
-          ctx.fillStyle='#ffd400';
-          ctx.font=`900 ${Math.round(clamp((bb.x1-bb.x0)*0.2,15,26))}px "Noto Sans JP",sans-serif`;
-          ctx.textAlign='center'; ctx.textBaseline='middle';
-          ctx.shadowColor='rgba(0,0,0,.85)'; ctx.shadowBlur=6;
-          ctx.fillText('接近 +'+S.rate+'/秒', (bb.x0+bb.x1)/2, Math.max(20, bb.y0-16));
-          ctx.restore();
-        }
       }
       // تلميح غياب الجسم (سطران منفصلان لتفادي خلط الاتجاهات)
       if(!bb){
@@ -626,6 +708,55 @@ function draw(ts){
       }
     }
   }
+}
+/* ================= رسم هيكل الجسم على البث ================= */
+const POSE_LINKS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],
+  [23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+// هيكل افتراضي للاختبار الآلي (جسم واقف بإحداثيات الفيديو)
+const FAKE_POSE=(()=>{ const a=new Array(33).fill(0).map(()=>({x:0.5,y:0.5,v:0}));
+  const set=(i,x,y)=>{ a[i]={x:x,y:y,v:1}; };
+  set(0,0.50,0.18); set(11,0.42,0.30); set(12,0.58,0.30);
+  set(13,0.38,0.42); set(14,0.62,0.42); set(15,0.35,0.54); set(16,0.65,0.54);
+  set(23,0.45,0.55); set(24,0.55,0.55); set(25,0.44,0.72); set(26,0.56,0.72);
+  set(27,0.43,0.90); set(28,0.57,0.90); set(31,0.41,0.93); set(32,0.59,0.93);
+  return a; })();
+function coverParams(){
+  const vw=cam.videoWidth||640, vh=cam.videoHeight||480;
+  const s=Math.max(W/vw, H/vh), rw=vw*s, rh=vh*s;
+  return {rw:rw, rh:rh, ox:(W-rw)/2, oy:(H-rh)/2};
+}
+function lmScreen(i, cover){
+  const p=S.poseLm && S.poseLm[i];
+  if(!p || p.v<=0.4) return null;
+  return { x: W-(p.x*cover.rw+cover.ox), y: p.y*cover.rh+cover.oy };
+}
+function drawSkeleton(){
+  if(!S.poseLm) return;
+  const cover=coverParams();
+  ctx.save();
+  ctx.lineCap='round';
+  // توهّج برأسين: عرض عريض شفاف ثم خط صلب — أرخص على الجوال من shadowBlur
+  const passes=[{w:8,a:0.22},{w:3.2,a:1}];
+  for(let k=0;k<passes.length;k++){
+    const pass=passes[k];
+    ctx.lineWidth=pass.w;
+    ctx.strokeStyle='rgba(41,231,255,'+pass.a+')';
+    ctx.beginPath();
+    for(const link of POSE_LINKS){
+      const pa=lmScreen(link[0],cover), pb=lmScreen(link[1],cover);
+      if(pa&&pb){ ctx.moveTo(pa.x,pa.y); ctx.lineTo(pb.x,pb.y); }
+    }
+    ctx.stroke();
+  }
+  // المفاصل: دوائر بيضاء بحدود سماوية
+  for(let i=0;i<33;i++){
+    const p=lmScreen(i,cover);
+    if(!p) continue;
+    ctx.beginPath(); ctx.arc(p.x,p.y, i===0?5:3.4, 0, 6.28);
+    ctx.fillStyle='#fff'; ctx.fill();
+    ctx.strokeStyle='#29e7ff'; ctx.lineWidth=1.6; ctx.stroke();
+  }
+  ctx.restore();
 }
 // مربع واحد: باهت منقّط في التحذير، متوهّج نابض في الخطر — بموقعه العشوائي (nx,ny)
 function drawSquare(s, sq, t){
@@ -672,7 +803,8 @@ document.getElementById('retryBtn').addEventListener('click', ()=>{ audio(); sta
 document.getElementById('homeBtn').addEventListener('click', ()=>{
   overScr.classList.add('hidden'); hud.classList.remove('on'); phaseEl.classList.remove('on'); badge.classList.remove('on');
   titleScr.classList.remove('hidden'); S.mode='idle'; S.input='none';
-  S.bodyVideo=null; S.bodyBoxScreen=null;
+  Music.stop();
+  S.poseLm=null; S.bodyVideo=null; S.bodyBoxScreen=null;
   if(cam.srcObject){ cam.srcObject.getTracks().forEach(t=>t.stop()); cam.srcObject=null; }
   cam.classList.remove('on'); dim.classList.remove('on');
   draw();
@@ -686,11 +818,18 @@ window.__dodge={
     playerX:+S.playerX.toFixed(3),
     bodyVideo:S.bodyVideo?S.bodyVideo.map(v=>+v.toFixed(3)):null,
     bodyBox:S.bodyBoxScreen?{x0:Math.round(S.bodyBoxScreen.x0),y0:Math.round(S.bodyBoxScreen.y0),x1:Math.round(S.bodyBoxScreen.x1),y1:Math.round(S.bodyBoxScreen.y1)}:null,
-    dims:{W,H}, best:S.best}; },
+    dims:{W,H}, music:Music.playing, pose:!!S.poseLm, best:S.best}; },
   start: ()=>startGame(),
   setPlayer:(v)=>{ S.targetX=clamp(v,0.06,0.94); S.playerX=S.targetX; },
   setBodyVideo:(x0,x1,y0,y1)=>{ S.bodyVideo=[x0,x1,y0,y1]; computeBodyScreen(); },
   pin:(v)=>{ S.bodyPinned=!!v; },
+  setFakePose:()=>{
+    S.poseLm=FAKE_POSE.map(p=>({x:p.x,y:p.y,v:p.v}));
+    let x0=1,y0=1,x1=0,y1=0;
+    for(const p of S.poseLm) if(p.v>0.5){ x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
+    S.bodyVideo=[x0-0.02,x1+0.02,y0-0.02,y1+0.02];
+    computeBodyScreen();
+  },
   spawnZone:(nx,ny)=>{ S.squares.push({nx:clamp(nx,0.05,0.95), ny:clamp(ny,0.05,0.95), pulse:0}); },
   forceDanger:()=>{ setCycle('danger'); },
   hitBody:()=>{ const bb=S.bodyBoxScreen; if(!bb) return 'no-body';
