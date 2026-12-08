@@ -352,15 +352,17 @@ function updateCycle(dt, ts){
   }
   if(S.cycle!=='danger') { S.rate=0; return; }
   const kh=killHalf(), px=S.playerX*W;
+  const invuln = ts<S.invulnUntil;   // خلال الحصانة بعد الإصابة: لا تصادم ولا نقاط
   let rate=0;
   for(const s of S.squares){
     const d=Math.abs(s.x*W-px);
     // لمس المربع الخطر: فرصة ناقصة + عقوبة نقاط
-    if(ts>S.invulnUntil && d<kh){
+    if(!invuln && d<kh){
       onHit(s);
       if(S.mode!=='play') return;
       continue;
     }
+    if(invuln) continue;
     // مكافأة الاقتراب: كلما جازفت واقتربت زاد الأجر (ثانيةً)
     if(d<kh+20) rate+=3;
     else if(d<kh+52) rate+=2;
