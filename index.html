@@ -51,7 +51,8 @@
   #lives{background:#fff;color:var(--red);font-size:clamp(20px,5.5vw,32px);letter-spacing:2px}
   #modebadge{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));left:50%;
     transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;font-weight:700;
-    font-size:13px;padding:6px 14px;border-radius:20px;display:none;border:1px solid rgba(255,255,255,.35)}
+    font-size:13px;padding:6px 14px;border-radius:20px;display:none;border:1px solid rgba(255,255,255,.35);
+    direction:rtl}
   #modebadge.on{display:block}
 
   /* ====== البانر الكبير ====== */
@@ -60,7 +61,7 @@
     text-shadow:0 0 24px rgba(41,231,255,.8), 4px 4px 0 var(--ink), -4px -4px 0 var(--ink), 4px -4px 0 var(--ink), -4px 4px 0 var(--ink);
     opacity:0}
   #banner.pop{animation:pop .8s ease-out}
-  #banner.count{font-size:clamp(90px,30vw,240px);color:var(--yellow);
+  #banner.count{font-size:clamp(90px,min(30vw,26vh),240px);color:var(--yellow);
     text-shadow:0 0 40px rgba(255,212,0,.9), 6px 6px 0 var(--red), -6px -6px 0 var(--red), 6px -6px 0 var(--red), -6px 6px 0 var(--red)}
   @keyframes pop{
     0%{opacity:0;transform:scale(2.4)}
@@ -76,25 +77,27 @@
   @keyframes flash{0%{opacity:.65}100%{opacity:0}}
 
   /* ====== الشاشات ====== */
-  .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:18px;padding:24px;text-align:center;
+  .screen{position:absolute;inset:0;display:flex;overflow-y:auto;text-align:center;
     background:linear-gradient(160deg,#1b0e6e 0%,#0a0430 60%,#2a0a4e 100%)}
   .screen.hidden{display:none}
-  .title{font-weight:900;color:var(--yellow);font-size:clamp(52px,15vw,120px);line-height:1;
+  .inner{margin:auto;display:flex;flex-direction:column;align-items:center;gap:16px;
+    padding:28px 22px;width:100%}
+  .title{font-weight:900;color:var(--yellow);font-size:clamp(40px,min(14vw,11vh),110px);line-height:1.15;
     transform:rotate(-4deg);
     text-shadow:5px 5px 0 var(--red), -3px -3px 0 var(--ink), 3px -3px 0 var(--ink), -3px 3px 0 var(--ink), 0 0 46px rgba(255,212,0,.55)}
-  .title-en{color:#fff;font-weight:900;font-size:clamp(20px,6vw,40px);letter-spacing:.08em;
+  .title-en{color:#fff;font-weight:900;font-size:clamp(18px,min(6vw,5vh),38px);letter-spacing:.08em;
     text-shadow:3px 3px 0 var(--ink)}
-  .rules{color:#cfd6ff;font-weight:700;font-size:clamp(14px,4vw,18px);line-height:1.9;max-width:520px}
+  .rules{color:#cfd6ff;font-weight:700;font-size:clamp(13px,min(4vw,3.2vh),18px);line-height:1.9;max-width:520px;direction:rtl}
   .rules b{color:var(--cyan)}
   .btn{pointer-events:auto;cursor:pointer;border:4px solid var(--ink);border-radius:999px;
     background:var(--yellow);color:var(--ink);font-family:inherit;font-weight:900;
-    font-size:clamp(22px,6.5vw,34px);padding:16px 44px;transform:skewX(-6deg);
+    font-size:clamp(22px,min(6.5vw,5vh),34px);padding:14px 42px;transform:skewX(-6deg);
     box-shadow:0 8px 0 #b98d00, 0 14px 24px rgba(0,0,0,.5);transition:transform .08s}
   .btn:active{transform:skewX(-6deg) translateY(6px);box-shadow:0 2px 0 #b98d00}
   .btn.ghost{background:#fff;box-shadow:0 8px 0 #9aa0c0, 0 14px 24px rgba(0,0,0,.5)}
-  .note{color:#8f97d6;font-size:12px;font-weight:700;max-width:440px;line-height:1.7}
-  .scoreline{font-weight:900;color:#fff;font-size:clamp(26px,8vw,54px);
+  .btnsub{color:var(--cyan);font-weight:700;font-size:14px;margin-top:-6px;direction:rtl}
+  .note{color:#8f97d6;font-size:12px;font-weight:700;max-width:460px;line-height:1.8;direction:rtl}
+  .scoreline{font-weight:900;color:#fff;font-size:clamp(24px,min(8vw,6vh),54px);
     text-shadow:3px 3px 0 var(--ink)}
   .scoreline .big{color:var(--yellow);font-size:1.5em}
   #best{color:var(--cyan);font-weight:900;font-size:clamp(15px,4.5vw,22px)}
@@ -127,34 +130,43 @@
   <!-- شاشة البداية -->
   <div class="screen" id="titleScreen">
     <div class="stars"></div>
-    <div class="title">回避せよ!!</div>
-    <div class="title-en">DODGE the X 🔴</div>
-    <div class="rules">
-      الكاميرا تتعرّف على جسمك 📷<br>
-      حرّك جسمك يميناً ويساراً لتتجنّب مربعات الـ<b>X</b> الحمراء!<br>
-      كل مربّع تتجاوزه = <b>+1</b> نقطة، وثلاث قلوب ❤️
+    <div class="inner">
+      <div class="title">回避せよ!!</div>
+      <div class="title-en">DODGE the X 🔴</div>
+      <div class="rules">
+        الكاميرا تتعرّف على جسمك 📷<br>
+        حرّك جسمك يميناً ويساراً لتتجنّب <b>المربعات الحمراء</b> ✕!<br>
+        كل مربّع تتجاوزه = <b>+1</b> نقطة، وثلاث قلوب ❤️
+      </div>
+      <button class="btn" id="startBtn">スタート</button>
+      <div class="btnsub">▸ ابدأ</div>
+      <div class="note">🔒 الفيديو يُعالَج على جهازك فقط ولا يُرسل لأي خادم.<br>إذا لم تُمنح الكاميرا، العب باللمس أو الأسهم.</div>
     </div>
-    <button class="btn" id="startBtn">スタート ▸ ابدأ</button>
-    <div class="note">🔒 الفيديو يُعالَج على جهازك فقط ولا يُرسل لأي خادم.<br>إذا لم تُمنح الكاميرا، العب باللمس أو الأسهم.</div>
   </div>
 
   <!-- شاشة التحميل -->
   <div class="screen hidden" id="loadScreen">
-    <div id="loading" class="on">
-      <div class="spinner"></div>
-      <div class="title-en">読み込み中… جارٍ تحميل المُتعرِّف</div>
-      <div class="note" id="loadNote">نطلب إذن الكاميرا ثم حمّل نموذج التعرف على الجسم</div>
+    <div class="inner">
+      <div id="loading" class="on">
+        <div class="spinner"></div>
+        <div class="title-en">読み込み中…</div>
+        <div class="note" id="loadNote">جارٍ التحميل…</div>
+      </div>
     </div>
   </div>
 
   <!-- شاشة النهاية -->
   <div class="screen hidden" id="overScreen">
     <div class="stars"></div>
-    <div class="title" style="font-size:clamp(40px,11vw,90px)">ゲームオーバー!</div>
-    <div class="scoreline">スコア <span class="big" id="finalScore">0</span></div>
-    <div id="best"></div>
-    <button class="btn" id="retryBtn">もう一度 ▸ مرة أخرى</button>
-    <button class="btn ghost" id="homeBtn">タイトル ▸ القائمة</button>
+    <div class="inner">
+      <div class="title" style="font-size:clamp(34px,min(11vw,8vh),84px)">ゲームオーバー!</div>
+      <div class="scoreline">スコア <span class="big" id="finalScore">0</span></div>
+      <div id="best"></div>
+      <button class="btn" id="retryBtn">もう一度</button>
+      <div class="btnsub">▸ مرة أخرى</div>
+      <button class="btn ghost" id="homeBtn">タイトル</button>
+      <div class="btnsub">▸ القائمة</div>
+    </div>
   </div>
 </div>
 
@@ -245,7 +257,7 @@ async function initCameraAndPose(){
     S.input='touch';
   }
   if(S.input==='camera'){
-    loadNote.textContent='جارٍ تحميل نموذج التعرف على الجسم (مرة واحدة)…';
+    loadNote.textContent='جارٍ تحميل نموذج التعرف على الجسم…';
     try{
       const mp = await import(CDN_JS);
       const fileset = await mp.FilesetResolver.forVisionTasks(CDN_WASM);
@@ -253,14 +265,14 @@ async function initCameraAndPose(){
         baseOptions:{ modelAssetPath:MODEL, delegate:'GPU' },
         runningMode:'VIDEO', numPoses:1
       });
-      badge.textContent='📷 وضع الكاميرا — حرّك جسمك';
+      badge.textContent='📷 حرّك جسمك أمام الكاميرا';
     }catch(err){
       console.warn('pose model failed:', err);
       S.input='touch';
-      badge.textContent='👆 وضع اللمس — اسحب لتتحرك';
+      badge.textContent='👆 اسحب لتتحرك';
     }
   }else{
-    badge.textContent='👆 وضع اللمس — اسحب أو استخدم الأسهم';
+    badge.textContent='👆 اسحب أو استخدم الأسهم';
   }
   badge.classList.add('on');
 }
@@ -329,6 +341,7 @@ function maybeSpawn(dt){
 }
 
 /* ================= تأثيرات ================= */
+// النصوص هنا ثابتة من اللعبة نفسها (ليست مدخلات مستخدم) — آمنة
 function popBanner(text, sub, count){
   banner.innerHTML = text + (sub?`<span class="sub">${sub}</span>`:'');
   banner.className = count ? 'count pop' : 'pop';
@@ -385,7 +398,7 @@ function gameOver(){
   S.mode='over'; sfx.over();
   if(S.score>S.best){ S.best=S.score; localStorage.setItem('dodgeXBest',String(S.best)); }
   document.getElementById('finalScore').textContent=S.score;
-  document.getElementById('best').textContent='🏆最高: '+S.best;
+  document.getElementById('best').textContent='🏆 最高: '+S.best;
   setTimeout(()=>{ hud.classList.remove('on'); overScr.classList.remove('hidden'); }, 700);
 }
 
@@ -490,13 +503,15 @@ function draw(personVisible){
       ctx.translate(px,py); ctx.rotate(lean*0.25);
       ctx.fillText('🏃',0,r*0.08);
       ctx.restore();
-      // تلميح غياب الجسم
+      // تلميح غياب الجسم (سطران منفصلان لتفادي خلط الاتجاهات)
       if(S.input==='camera' && !personVisible){
-        ctx.fillStyle='rgba(0,0,0,.6)';
-        roundRect(W/2-190, H*0.12, 380, 54, 14); ctx.fill();
-        ctx.fillStyle='#fff'; ctx.font='700 17px "Noto Sans JP",sans-serif';
+        ctx.fillStyle='rgba(0,0,0,.65)';
+        roundRect(W/2-160, H*0.10, 320, 78, 14); ctx.fill();
         ctx.textAlign='center'; ctx.textBaseline='middle';
-        ctx.fillText('上半身を映してください — أظهر جسمك للكاميرا', W/2, H*0.12+27);
+        ctx.fillStyle='#fff'; ctx.font='900 19px "Noto Sans JP",sans-serif';
+        ctx.fillText('上半身を映してください', W/2, H*0.10+27);
+        ctx.fillStyle='#29e7ff'; ctx.font='700 15px "Noto Sans JP",sans-serif';
+        ctx.fillText('أظهر جسمك للكاميرا', W/2, H*0.10+55);
       }
     }
   }
