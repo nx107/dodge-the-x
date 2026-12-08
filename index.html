@@ -255,7 +255,7 @@ const S = {
   playerX:0.5, targetX:0.5, invulnUntil:0,
   squares:[], particles:[],
   cycle:'warn', cycleT:WARN_T, lastTs:0,
-  landmarker:null, lastVideoTime:-1,
+  landmarker:null, lastVideoTime:-1, bodyPinned:false,
   bodyVideo:null,         // صندوق الجسم بإحداثيات الفيديو (0..1)
   bodyBoxScreen:null,     // نفس الصندوق بإحداثيات الشاشة
   best: parseInt(localStorage.getItem('dodgeXBest')||'0',10)
@@ -304,6 +304,7 @@ async function initCameraAndPose(){
 
 /* كشف الجسم: صندوق محيطي للنقاط الظاهرة (إحداثيات الفيديو) */
 function detectPose(now){
+  if(S.bodyPinned) return;   // اختبار: جسم صناعي مثبّت
   if(!S.landmarker || cam.readyState<2) return;
   if(cam.currentTime===S.lastVideoTime) return;
   S.lastVideoTime=cam.currentTime;
@@ -686,6 +687,7 @@ window.__dodge={
   start: ()=>startGame(),
   setPlayer:(v)=>{ S.targetX=clamp(v,0.06,0.94); S.playerX=S.targetX; },
   setBodyVideo:(x0,x1,y0,y1)=>{ S.bodyVideo=[x0,x1,y0,y1]; computeBodyScreen(); },
+  pin:(v)=>{ S.bodyPinned=!!v; },
   spawnZone:(nx,ny)=>{ S.squares.push({nx:clamp(nx,0.05,0.95), ny:clamp(ny,0.05,0.95), pulse:0}); },
   forceDanger:()=>{ setCycle('danger'); },
   hitBody:()=>{ const bb=S.bodyBoxScreen; if(!bb) return 'no-body';
