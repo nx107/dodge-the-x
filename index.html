@@ -124,8 +124,8 @@
   <div id="bg"></div>
   <video id="cam" playsinline autoplay muted></video>
   <div id="dim"></div>
-  <canvas id="game"></canvas>
   <div id="vignette"></div>
+  <canvas id="game"></canvas>
 
   <div id="hud">
     <div class="hudbox"><small>スコア SCORE</small><span id="score">0</span></div>
@@ -527,12 +527,12 @@ function draw(personVisible, ts){
       // تلميح غياب الجسم (سطران منفصلان لتفادي خلط الاتجاهات)
       if(S.input==='camera' && !personVisible){
         ctx.fillStyle='rgba(0,0,0,.65)';
-        roundRect(W/2-160, H*0.10, 320, 78, 14); ctx.fill();
+        roundRect(W/2-160, H*0.16, 320, 78, 14); ctx.fill();
         ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.fillStyle='#fff'; ctx.font='900 19px "Noto Sans JP",sans-serif';
-        ctx.fillText('上半身を映してください', W/2, H*0.10+27);
+        ctx.fillText('上半身を映してください', W/2, H*0.16+27);
         ctx.fillStyle='#29e7ff'; ctx.font='700 15px "Noto Sans JP",sans-serif';
-        ctx.fillText('أظهر جسمك للكاميرا', W/2, H*0.10+55);
+        ctx.fillText('أظهر جسمك للكاميرا', W/2, H*0.16+55);
       }
     }
   }
