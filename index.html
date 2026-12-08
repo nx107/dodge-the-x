@@ -410,6 +410,7 @@ function updateCycle(dt, ts){
       const kx=sq*0.40, ky=sq*0.40;
       if(!invuln && sx-kx<bb.x1 && sx+kx>bb.x0 && sy-ky<bb.y1 && sy+ky>bb.y0){
         onHit(s,sx,sy);
+        s.dead=true;   // المربع الذي سبّب الإصابة يُستهلك ويختفي
         if(S.mode!=='play') return;
         continue;
       }
@@ -424,6 +425,7 @@ function updateCycle(dt, ts){
       const d=Math.abs(sx-px);
       if(!invuln && d<killHalf()){
         onHit(s,sx,sy);
+        s.dead=true;   // المربع الذي سبّب الإصابة يُستهلك ويختفي
         if(S.mode!=='play') return;
         continue;
       }
@@ -431,6 +433,7 @@ function updateCycle(dt, ts){
       if(d<killHalf()+20) rate+=3; else if(d<killHalf()+52) rate+=2; else if(d<killHalf()+90) rate+=1;
     }
   }
+  if(S.squares.some(z=>z.dead)) S.squares=S.squares.filter(z=>!z.dead);
   S.rate=rate;
   S.rateAcc+=rate*dt;
   while(S.rateAcc>=1){
